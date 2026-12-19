@@ -2,34 +2,23 @@
 
 > 최종 정리: 2026-12-19 (얍커톤 당일). 바뀌면 이 문서를 같이 고쳐 주세요.
 
-## 1. 한눈에 보는 주소
+## 1. 주소
 
-| 용도 | URL | 비고 |
+| 구분 | URL | 비고 |
 |---|---|---|
-| **서비스 (프론트, 배포본)** | https://team1-mvp.vercel.app | `main`에 머지되면 Vercel이 자동 배포 |
-| 계산·AI 서버 (FastAPI) | https://solo-christmas-ns58.onrender.com | 순위·판정·추천 등 숫자는 전부 여기서 계산 |
-| 서버 API 문서 (Swagger) | https://solo-christmas-ns58.onrender.com/docs | 파라미터 enum 확인은 여기서 |
-| Supabase 프로젝트 API | https://pyvtmhntwdpqbudpybvy.supabase.co | 보는 사람 수, 코스 사용 기록 |
-| Supabase 대시보드 | https://supabase.com/dashboard/project/pyvtmhntwdpqbudpybvy | 리전: Seoul (ap-northeast-2), Free 플랜 |
-| 프론트 레포 | https://github.com/Yappkathon-Team1/Team1-MVP | Public (Vercel Hobby 배포 조건) |
-| PRD | https://github.com/Yappkathon-Team1/PROD_SPEC/blob/main/PRD.md | Private, 계속 수정 중. 작업 전 해당 절 다시 읽기 |
-| 장소 사진 원본 | PROD_SPEC `photos/` | 121곳. 앱에서는 서울시 원본 URL을 그대로 씀 |
-| GitHub Actions | https://github.com/Yappkathon-Team1/Team1-MVP/actions | CI, Supabase 배포 결과 |
-| Vercel 프로젝트 | https://vercel.com/jaeyeong-im/team1-mvp | 대시보드는 재영 계정(Hobby) |
+| **프론트** | https://team1-mvp.vercel.app | `main`에 머지되면 Vercel이 자동 배포 |
+| **백엔드** | Supabase 프로젝트 API: https://pyvtmhntwdpqbudpybvy.supabase.co | `main`에 머지되면 `supabase/` 변경분 자동 배포 |
 
 ## 2. 아키텍처
 
 ```
 [브라우저: React 앱 @ Vercel]
-   ├─ GET  solo-christmas API (Render, FastAPI)  ← 점수·판정·순위·추천·코스(AI)
-   ├─ RPC  Supabase (Postgres)                   ← 보는 사람 수, 코스 사용 기록
-   └─ localStorage                               ← 프로필, 날짜·시간, 찜, 무료 횟수, 질문 답
+   ├─ Supabase (Postgres, Edge Functions)   ← 백엔드
+   └─ localStorage                          ← 프로필, 날짜·시간, 찜, 무료 횟수, 질문 답
 ```
 
-- **숫자는 서버 계산값만 화면에 쓴다.** 프론트에서 점수·판정을 계산하지 않는다 (PRD 7·8장).
-- **AI(OpenAI) 키는 서버에만.** 프론트에서 AI를 직접 부르지 않는다.
+- AI(OpenAI) 등 비밀 키는 서버 쪽(Supabase secrets)에만 둔다. 프론트에서 AI를 직접 부르지 않는다.
 - 로그인 없음. 기기마다 익명 ID(`localStorage`의 `nc:anon-id`).
-- 서버 CORS는 `*` 허용 확인됨.
 
 ## 3. 기술 스택
 
@@ -43,8 +32,7 @@
 | 서버 상태 | TanStack Query | `src/lib/api/hooks.ts` |
 | DB 클라이언트 | `@supabase/supabase-js` | `src/lib/supabase.ts` |
 | 프론트 배포 | Vercel (Hobby) | SPA rewrite: `vercel.json` |
-| DB·백엔드 보조 | Supabase (Postgres, Edge Functions) | |
-| 계산·AI 서버 | FastAPI on Render | 서버 담당 레포 별도 |
+| 백엔드 | Supabase (Postgres, Edge Functions) | |
 | 병렬 개발 | Orca (워크트리) | `orca.yaml` |
 
 ### Liquid Glass 사용 규칙 (PRD 4.2 요약)
@@ -65,8 +53,7 @@ npm run dev
 
 - 개발 서버: http://localhost:5173
 - 빌드 확인: `npm run build` (PR 올리기 전 필수, CI도 같은 걸 돌림)
-- 서버가 느리거나 엔드포인트가 아직 없으면 `.env`에서 `VITE_USE_MOCK=true` → `src/mocks/*.json`(실제 응답 스냅샷) 사용
-- Render 무료 인스턴스라 한동안 요청이 없으면 첫 응답이 느릴 수 있음
+- API가 아직 없으면 `.env`에서 `VITE_USE_MOCK=true` → `src/mocks/*.json` 사용
 
 ### 환경 변수 (`.env`, Git 추적 안 함)
 
@@ -74,14 +61,14 @@ npm run dev
 
 | 키 | 용도 |
 |---|---|
-| `VITE_API_BASE_URL` | 계산·AI 서버 주소 |
+| `VITE_API_BASE_URL` | 데이터 API 주소 (팀 채널 공유) |
 | `VITE_SUPABASE_URL` | Supabase 프로젝트 주소 |
 | `VITE_SUPABASE_PUBLISHABLE_KEY` | Supabase 공개용 키 |
 | `VITE_USE_MOCK` | `true`면 mock 사용 |
 
 - 배포본은 Vercel 프로젝트의 Environment Variables(Production/Preview/Development)에 같은 키가 등록되어 있습니다.
 - Orca 새 워크트리에는 `.worktreeinclude` 설정으로 메인 체크아웃의 `.env`가 자동 복사됩니다.
-- OpenAI 키, Supabase secret 키, DB 비밀번호는 `.env`에도 넣지 마세요. 서버·Supabase secrets에만 둡니다.
+- OpenAI 키, Supabase secret 키, DB 비밀번호는 `.env`에도 넣지 마세요. Supabase secrets에만 둡니다.
 
 ## 5. 배포 플로우
 
@@ -112,23 +99,7 @@ npm run dev
 - RLS 켜져 있음. 익명은 insert와 RPC 호출만 가능하고, 테이블 직접 조회는 막혀 있음.
 - 추가 정보 글(질문 4)과 위치 좌표는 **저장하지 않음** (Q3-8, Q4-4).
 
-## 7. 서버 API 요약 (solo-christmas)
-
-| 엔드포인트 | 용도 | 주요 파라미터 |
-|---|---|---|
-| `GET /ranking` | 순위 칩 6개 | `chip`=`shelter\|calm\|meet\|solo_meal\|hidden\|kyobo`, `date`, `hour`, `sex`, `limit` |
-| `GET /recommend` | 추천 장소 카드 1곳 | `date`, `hour`, `age`, `interest` |
-| `GET /judge` | 장소 1곳 판정 + 근거 블록 전체 | `q`, `date`, `hour`, `purpose`, `tolerance`=`any\|some\|none`, `age`, `sex`=`M\|F\|N` |
-| `GET /analyze` | 장소 1곳 실시간 값 (121곳 밖이면 404 + 메시지) | `q` |
-| `GET /places` | 121곳 목록 (자동완성용) | `gu`, `concept`, `limit` |
-| `GET /course` | 이후 코스 (계산식) | `q`, `stops` |
-| `GET /restaurants` | 식당 | `q`, `gu`, `max_price`, `limit` |
-| `GET /course/ai` | **AI 코스 추천: 아직 없음** | 계약 제안: `src/lib/api/types.ts`의 `CourseRequest/CourseResponse` |
-
-- 응답 타입: `src/lib/api/types.ts` / 실제 응답 예시: `src/mocks/*.json`
-- 질문 2(하고 싶은 것) enum은 서버와 미확정. 프론트 제안값: `food|activity|meet_fast|meet_slow|culture|any` (`src/lib/constants.ts`)
-
-## 8. 코드 구조
+## 7. 코드 구조
 
 ```
 src/
@@ -139,12 +110,12 @@ src/
   features/       화면별 폴더 (워크트리 소유 단위)
     onboarding/ home/ search/ course/ paywall/ profile/
   lib/
-    api/          서버 클라이언트, 타입, React Query 훅
+    api/          API 클라이언트, 타입, React Query 훅
     store/        localStorage 스토어 (profile, selection, favorite, course, draft)
     constants.ts  칩·시간대·enum·문구 매핑
     supabase.ts   조회수·사용 기록
     photos.ts     장소 사진 URL
-  mocks/          서버 실제 응답 스냅샷
+  mocks/          API 응답 예시 (mock)
   data/photos.json
 supabase/migrations/  DB 마이그레이션
 docs/TASKS.md         병렬 작업 목록
@@ -163,7 +134,7 @@ docs/TASKS.md         병렬 작업 목록
 | `/paywall` | 결제 유도 | 5.5 |
 | `/profile` | 프로필·찜 | ON-6, FV-2 |
 
-## 9. 협업 규칙
+## 8. 협업 규칙
 
 - **브랜치**: `main`은 직접 push 금지(기반 세팅 제외). 기능마다 브랜치 → PR → 머지.
 - **소유 범위**: 각 워크트리는 자기 `src/features/<화면>/`만 수정. 공용(`src/lib`, `src/components/common`, `src/app`)이 바뀌어야 하면 PR 설명에 "공용 변경 요청"으로 적고 통합 담당이 반영. 자세한 표는 `AGENTS.md`.
@@ -171,9 +142,8 @@ docs/TASKS.md         병렬 작업 목록
 - **AI 에이전트**: `AGENTS.md` = `CLAUDE.md`. 보고는 한국어로.
 - **Orca**: 새 워크스페이스를 만들면 `npm install`이 자동으로 돌고 Agent·Dev 탭이 열림. 설치가 끝난 뒤 Dev 탭에서 `npm run dev`.
 
-## 10. 미정 / 확인 필요
+## 9. 미정 / 확인 필요
 
-- AI 코스 엔드포인트(`/course/ai`) 계약 확정 (서버 담당)
-- 질문 2 enum, 질문 1 「적당히만」 유지 여부 (PRD 미결 24)
+- 질문 2 선택지 값, 질문 1 「적당히만」 유지 여부 (PRD 미결 24)
 - 결제 가격·상품 형태 (PRD 미결 2). 시연은 결제 버튼 → 시연용 열림
 - 장소 사진 저해상도 9곳 교체 (PRD 미결 18)

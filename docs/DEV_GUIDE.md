@@ -22,18 +22,33 @@
 
 ## 3. 기술 스택
 
+### 프론트엔드
 | 영역 | 사용 | 메모 |
 |---|---|---|
-| 프레임워크 | Vite 8 + React 19 + TypeScript | `@/` = `src/` |
+| 빌드·언어 | Vite 8 + React 19 + TypeScript | `@/` = `src/` |
 | 스타일 | Tailwind CSS v4 | `src/index.css`, 폰트 Pretendard |
 | UI 라이브러리 | Liquid Glass UI (v3.4 베타) | `src/components/liquid-glass/`. **파일 수정 금지**, props·className으로만 조정 |
 | 아이콘 | Hugeicons (`@hugeicons/react`, `@hugeicons/core-free-icons`) | |
 | 라우팅 | React Router | `src/app/router.tsx` |
 | 서버 상태 | TanStack Query | `src/lib/api/hooks.ts` |
+| 기기 저장 | localStorage | `src/lib/store` |
+| 린트 | oxlint | `npm run lint` |
+| 배포 | Vercel (Hobby) | SPA rewrite: `vercel.json` |
+
+### 백엔드
+| 영역 | 사용 | 메모 |
+|---|---|---|
+| DB | Supabase Postgres (Seoul, Free) | RLS 켜짐 |
 | DB 클라이언트 | `@supabase/supabase-js` | `src/lib/supabase.ts` |
-| 프론트 배포 | Vercel (Hobby) | SPA rewrite: `vercel.json` |
-| 백엔드 | Supabase (Postgres, Edge Functions) | |
+| 서버 로직 | Supabase RPC, Edge Functions | |
+| 스키마 관리 | Supabase CLI 마이그레이션 | `supabase/migrations/` |
+| 배포·CI | GitHub Actions | `.github/workflows/` |
+
+### 협업 도구
+| 영역 | 사용 | 메모 |
+|---|---|---|
 | 병렬 개발 | Orca (워크트리) | `orca.yaml` |
+| AI 에이전트 지침 | `AGENTS.md` = `CLAUDE.md` | 스택·소유 범위·규칙 |
 
 ### Liquid Glass 사용 규칙 (PRD 4.2 요약)
 - 유리는 **누르는 부품**(버튼·탭·입력)과 **추천 장소 카드**에만.

@@ -3,17 +3,40 @@
 PRD: https://github.com/Yappkathon-Team1/PROD_SPEC/blob/main/PRD.md (수정 중. 작업 시작 전에 해당 절을 다시 읽을 것)
 보고는 한국어로.
 
-## 스택
-- Vite 8 + React 19 + TypeScript + Tailwind v4, `@/` = `src/`
-- UI: Liquid Glass UI (`src/components/liquid-glass/`, shadcn@4.24.1로 설치). **엔진/부품 파일은 수정 금지**, props·className으로만 조정
-  - 유리는 누르는 부품(버튼·탭·입력)과 추천 장소 카드에만. 칩·순위 줄·결과 블록·시트는 일반 요소 (PRD 4.2)
-  - 아이콘: `@hugeicons/react` + `@hugeicons/core-free-icons`
-- 데이터: `@tanstack/react-query` + `src/lib/api` (팀 서버 solo-christmas API, FastAPI on Render)
-  - 숫자·판정·순위는 **서버 계산 값만** 표시. 프론트에서 점수 계산 금지
-  - `VITE_USE_MOCK=true` 이면 `src/mocks/*.json`(실제 응답 스냅샷) 사용
-- Supabase: 보는 사람 수(`trackView`, `getViewCounts`), 코스 사용 기록만. `src/lib/supabase.ts`
-- 기기 저장: `src/lib/store` (프로필/날짜·시간/찜/코스 사용량/질문 답). 로그인 없음
-- 배포: Vercel (SPA rewrite: `vercel.json`)
+## 주소
+- 프론트: https://team1-mvp.vercel.app (Vercel, `main` 머지 시 자동 배포)
+- 백엔드: Supabase 프로젝트 API https://pyvtmhntwdpqbudpybvy.supabase.co (`main` 머지 + `supabase/**` 변경 시 GitHub Actions로 자동 배포)
+
+## 기술 스택
+
+### 프론트엔드
+| 영역 | 사용 | 위치 / 규칙 |
+|---|---|---|
+| 빌드·언어 | Vite 8 + React 19 + TypeScript | `@/` = `src/` |
+| 스타일 | Tailwind CSS v4 (`@tailwindcss/vite`) | `src/index.css`, 폰트 Pretendard |
+| UI | Liquid Glass UI (shadcn@4.24.1로 설치) | `src/components/liquid-glass/`. **엔진/부품 파일 수정 금지**, props·className으로만 조정 |
+| 아이콘 | `@hugeicons/react` + `@hugeicons/core-free-icons` | |
+| 라우팅 | React Router | `src/app/router.tsx` |
+| 서버 상태 | TanStack Query | `src/lib/api/hooks.ts` |
+| 기기 저장 | localStorage 스토어 | `src/lib/store` (프로필/날짜·시간/찜/코스 사용량/질문 답). 로그인 없음, 기기별 익명 ID |
+| 린트 | oxlint | `npm run lint` |
+| 배포 | Vercel (Hobby) | SPA rewrite: `vercel.json`, 환경변수는 Vercel에 등록됨 |
+
+- 유리는 누르는 부품(버튼·탭·입력)과 추천 장소 카드에만. 칩·순위 줄·결과 블록·시트는 일반 요소 (PRD 4.2)
+- API가 아직 없으면 `VITE_USE_MOCK=true`로 `src/mocks/*.json` 사용
+
+### 백엔드
+| 영역 | 사용 | 위치 / 규칙 |
+|---|---|---|
+| DB | Supabase Postgres (Seoul, Free) | RLS 켜짐. 익명은 insert·RPC만 가능 |
+| DB 접근 | `@supabase/supabase-js` | `src/lib/supabase.ts` (`trackView`, `getViewCounts`, `logCourseUsage`) |
+| 서버 로직 | Supabase RPC (SQL 함수), Edge Functions | 현재 RPC: `track_view`, `view_counts` |
+| 스키마 변경 | Supabase CLI 마이그레이션 | `supabase/migrations/<YYYYMMDDHHMMSS>_<이름>.sql` **새 파일로만** 추가. 기존 파일·대시보드 직접 수정 금지 |
+| 배포 | GitHub Actions | `.github/workflows/deploy-supabase.yml` (`supabase db push` + functions 배포) |
+| CI | GitHub Actions | `.github/workflows/ci.yml` (PR마다 `npm run build`) |
+
+- 비밀 키(OpenAI, Supabase secret 키, DB 비밀번호)는 Supabase secrets에만. 프론트 코드·`.env`에 넣지 말 것. 프론트에서 AI 직접 호출 금지
+- `.env`는 커밋 금지. 키 목록은 `.env.example`
 
 ## 소유 범위 (워크트리끼리 충돌 방지)
 | 워크트리 | 소유 폴더 | 공용 파일 수정 |
@@ -28,7 +51,6 @@ PRD: https://github.com/Yappkathon-Team1/PROD_SPEC/blob/main/PRD.md (수정 중.
 - 새 공용 컴포넌트가 필요하면 우선 자기 feature 폴더 안에 만든다
 - 커밋 전 `npm run build` 통과 필수
 
-## 서버 계약
-- 엔드포인트/enum: `src/lib/api/types.ts`, `src/lib/constants.ts`
-- 코스 추천 AI 엔드포인트(`/course/ai`)는 아직 서버에 없음. `CourseRequest/CourseResponse` 계약으로 화면 먼저 만들고 mock으로 개발
-- OpenAI 키는 서버에만. 프론트에서 AI 직접 호출 금지
+## API 계약
+- 응답 타입은 `src/lib/api/types.ts`, enum·문구 매핑은 `src/lib/constants.ts`. 아직 확정 전이므로 mock으로 화면을 먼저 만든다
+- 타입을 바꿔야 하면 직접 고치지 말고 "공용 변경 요청"으로 보고

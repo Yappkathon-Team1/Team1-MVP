@@ -1,0 +1,15 @@
+# DATA-MVP(Render 무료 서버)는 15분 동안 요청이 없으면 잠든다. 시연 중 첫 화면이 느려지지 않게 10분마다 깨운다.
+# 얍커톤이 끝나면 이 파일을 지운다.
+name: Keep DATA-MVP warm
+
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - run: curl -fsS -m 120 "https://solo-christmas-ns58.onrender.com/places?limit=1" -o /dev/null

@@ -1,4 +1,4 @@
-# 눈치게임 서울 개발 가이드 (팀 공유용)
+# 솔로 대피소 개발 가이드 (팀 공유용)
 
 > 최종 정리: 2026-12-19 (얍커톤 당일). 바뀌면 이 문서를 같이 고쳐 주세요.
 
@@ -68,7 +68,7 @@ npm run dev
 
 - 개발 서버: http://localhost:5173
 - 빌드 확인: `npm run build` (PR 올리기 전 필수, CI도 같은 걸 돌림)
-- API가 아직 없으면 `.env`에서 `VITE_USE_MOCK=true` → `src/mocks/*.json` 사용
+- 서버 함수가 아직 배포되지 않았으면 자동으로 `src/mocks/*.json`을 씀. 항상 mock으로 보려면 `.env`에서 `VITE_USE_MOCK=true`
 
 ### 환경 변수 (`.env`, Git 추적 안 함)
 
@@ -76,7 +76,6 @@ npm run dev
 
 | 키 | 용도 |
 |---|---|
-| `VITE_API_BASE_URL` | 데이터 API 주소 (팀 채널 공유) |
 | `VITE_SUPABASE_URL` | Supabase 프로젝트 주소 |
 | `VITE_SUPABASE_PUBLISHABLE_KEY` | Supabase 공개용 키 |
 | `VITE_USE_MOCK` | `true`면 mock 사용 |
@@ -197,7 +196,7 @@ docs/TASKS.md         병렬 작업 목록
 
 - **브랜치**: `main`은 직접 push 금지(기반 세팅 제외). 기능마다 브랜치 → PR → 머지.
 - **소유 범위**: 각 워크트리는 자기 `src/features/<화면>/`만 수정. 공용(`src/lib`, `src/components/common`, `src/app`)이 바뀌어야 하면 PR 설명에 "공용 변경 요청"으로 적고 통합 담당이 반영. 자세한 표는 `AGENTS.md`.
-- **작업 목록**: `docs/TASKS.md` (A 홈 / B 검색 / C 코스 질문 / D 코스 결과 / E 결제·프로필·온보딩 / S 서버)
+- **작업 목록**: GitHub 이슈 #1~#19, 순서와 소유 폴더는 `docs/TASKS.md`. 브랜치 `feat/<이슈번호>-<이름>`, PR에 `Closes #번호`
 - **AI 에이전트**: `AGENTS.md` = `CLAUDE.md`. 보고는 한국어로.
 - **Orca**: 새 워크스페이스를 만들면 `npm install`이 자동으로 돌고 Agent·Dev 탭이 열림. 설치가 끝난 뒤 Dev 탭에서 `npm run dev`.
 

@@ -1,0 +1,56 @@
+[
+ {
+  "place_name": "홍제폭포",
+  "gu": "서대문구",
+  "category": "공원",
+  "lat": 37.5808,
+  "lng": 126.937,
+  "photo_url": "https://data.seoul.go.kr/SeoulRtd/images/hotspot/%ED%99%8D%EC%A0%9C%ED%8F%AD%ED%8F%AC.jpg",
+  "level": 1,
+  "level_name": "여유",
+  "kind": "추정",
+  "people": [
+   200,
+   300
+  ],
+  "couple_density": 12,
+  "comfort": 93,
+  "km": 0.8
+ },
+ {
+  "place_name": "대림역",
+  "gu": "영등포구",
+  "category": "인구밀집지역",
+  "lat": 37.4927,
+  "lng": 126.8955,
+  "photo_url": "https://data.seoul.go.kr/SeoulRtd/images/hotspot/%EB%8C%80%EB%A6%BC%EC%97%AD.jpg",
+  "level": 1,
+  "level_name": "여유",
+  "kind": "추정",
+  "people": [
+   14000,
+   16000
+  ],
+  "couple_density": 16,
+  "comfort": 90,
+  "km": 1.4
+ },
+ {
+  "place_name": "DMC(디지털미디어시티)",
+  "gu": "마포구",
+  "category": "발달상권",
+  "lat": 37.5793,
+  "lng": 126.8918,
+  "photo_url": "https://data.seoul.go.kr/SeoulRtd/images/hotspot/DMC%28%EB%94%94%EC%A7%80%ED%84%B8%EB%AF%B8%EB%94%94%EC%96%B4%EC%8B%9C%ED%8B%B0%29.jpg",
+  "level": 1,
+  "level_name": "여유",
+  "kind": "추정",
+  "people": [
+   18000,
+   20000
+  ],
+  "couple_density": 22,
+  "comfort": 87,
+  "km": 2.1
+ }
+]

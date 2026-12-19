@@ -1,4 +1,4 @@
-# 눈치게임 서울 MVP — 에이전트 작업 규칙
+# 솔로 대피소 MVP — 에이전트 작업 규칙
 
 PRD: https://github.com/Yappkathon-Team1/PROD_SPEC/blob/main/PRD.md (수정 중. 작업 시작 전에 해당 절을 다시 읽을 것)
 보고는 한국어로.
@@ -38,19 +38,31 @@ PRD: https://github.com/Yappkathon-Team1/PROD_SPEC/blob/main/PRD.md (수정 중.
 - 비밀 키(OpenAI, Supabase secret 키, DB 비밀번호)는 Supabase secrets에만. 프론트 코드·`.env`에 넣지 말 것. 프론트에서 AI 직접 호출 금지
 - `.env`는 커밋 금지. 키 목록은 `.env.example`
 
+## 작업 단위
+- 작업 = GitHub 이슈 1개 = 워크트리 1개 = PR 1개. 목록과 순서는 `docs/TASKS.md`
+- 브랜치 `feat/<이슈번호>-<이름>`, PR 본문에 `Closes #번호`
+
 ## 소유 범위 (워크트리끼리 충돌 방지)
-| 워크트리 | 소유 폴더 | 공용 파일 수정 |
+| 이슈 | 소유 폴더 | 공용 파일 수정 |
 |---|---|---|
-| wt/home | `src/features/home/**` | 금지 |
-| wt/search | `src/features/search/**` | 금지 |
-| wt/course-questions | `src/features/course/CourseQuestions*`, `course/questions/**` | 금지 |
-| wt/course-result | `src/features/course/CourseResult*`, `CourseLoading*`, `course/result/**` | 금지 |
-| wt/paywall-profile | `src/features/paywall/**`, `src/features/profile/**`, `src/features/onboarding/**` | 금지 |
+| #10 온보딩 | `src/features/onboarding/**` | 금지 |
+| #11 홈 날짜·시간 | `src/features/home/HomePage.tsx`, `src/features/home/datetime/**` | 금지 |
+| #12 추천 카드 | `src/features/home/recommend/**` | 금지 |
+| #13 순위 | `src/features/home/ranking/**` | 금지 |
+| #14 검색 | `src/features/search/**` | 금지 |
+| #15 질문 | `src/features/course/questions/**`, `CourseQuestionsPage.tsx` | 금지 |
+| #16 결과 | `src/features/course/result/**`, `CourseLoadingPage.tsx`, `CourseResultPage.tsx` | 금지 |
+| #17 결제 | `src/features/paywall/**` | 금지 |
+| #18 프로필 | `src/features/profile/**` | 금지 |
+| #2~#9 백엔드·데이터 | `supabase/**`, `scripts/**` | 금지 |
 
 - 공용(`src/lib/**`, `src/components/common/**`, `src/app/**`)이 꼭 바뀌어야 하면 **직접 고치지 말고** 보고에 "공용 변경 요청"으로 적는다. 통합 담당이 main에서 반영
 - 새 공용 컴포넌트가 필요하면 우선 자기 feature 폴더 안에 만든다
 - 커밋 전 `npm run build` 통과 필수
 
 ## API 계약
-- 응답 타입은 `src/lib/api/types.ts`, enum·문구 매핑은 `src/lib/constants.ts`. 아직 확정 전이므로 mock으로 화면을 먼저 만든다
-- 타입을 바꿔야 하면 직접 고치지 말고 "공용 변경 요청"으로 보고
+- 호출은 `src/lib/api/hooks.ts`의 훅만 쓴다: `useRanking`, `useRecommend`, `useJudge`, `useSearchPlaces`, `useNearby`, `useCourse`
+- 응답 타입 `src/lib/api/types.ts`, enum·문구 `src/lib/constants.ts`, 예시 응답 `src/mocks/*.json`
+- 서버 함수(RPC/Edge Function)가 아직 배포되지 않았으면 자동으로 mock을 쓴다. `VITE_USE_MOCK=true`면 항상 mock
+- 백엔드는 이 계약대로 구현한다: RPC 이름·인자(`p_*`)는 `src/lib/api/endpoints.ts`와 같아야 한다
+- 타입을 바꿔야 하면 직접 고치지 말고 「공용 변경 요청」으로 보고

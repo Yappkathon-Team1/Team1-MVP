@@ -4,7 +4,7 @@
 import { useSyncExternalStore } from 'react'
 import { createStore } from './createStore'
 import { profileStore, selectionStore, favoriteStore, courseStore } from './index'
-import { AGE_OPTIONS, SEX_OPTIONS, TOLERANCE_OPTIONS, PURPOSE_OPTIONS, FREE_COURSE_LIMIT } from '@/lib/constants'
+import { AGE_OPTIONS, SEX_OPTIONS, FREE_COURSE_LIMIT, type Purpose } from '@/lib/constants'
 
 export const FREE = FREE_COURSE_LIMIT
 export type Profile = { age: string; gender: string; lonely: boolean | null }
@@ -14,7 +14,9 @@ export type State = {
   q1: number; want: string | null; day: string; slot: number; chip: string; seenTip: boolean
   draft: Draft | null
 }
-const extra = createStore('nc:solo', { courses: [] as any[], chip: 'shelter', seenTip: false })
+// 질문 1 은 이 화면에서 3단계(TECHNICAL.md 3.3: w 0.2 / 0.6 / 0.8)라, 공용 Tolerance(2단계)와 따로 nc:solo 에 둔다.
+const extra = createStore('nc:solo', { courses: [] as any[], chip: 'shelter', seenTip: false, q1: 1, want: null as string | null })
+const WANT_VAL: Record<string, Purpose> = { '맛집 탐방': 'food', '액티비티': 'activity', '만남(급함)': 'meet_fast', '만남(여유)': 'meet_slow', '문화 생활': 'culture', '상관없어요': 'any' }
 
 const HOURS = [8, 11, 14, 17, 20, 23]
 const lab = (opts: readonly { value: string; label: string }[], v: string) => opts.find((o) => o.value === v)?.label ?? ''
@@ -29,8 +31,7 @@ function load(): State {
     likes: favoriteStore.get().items,
     courses: x.courses, chip: x.chip, seenTip: x.seenTip,
     used: c.used.length, paid: c.paid,
-    q1: Math.max(0, TOLERANCE_OPTIONS.findIndex((o) => o.value === c.lastTolerance)),
-    want: c.lastPurpose === 'any' && !c.used.length ? null : lab(PURPOSE_OPTIONS, c.lastPurpose),
+    q1: x.q1, want: x.want,
     day: ymd(sel.date), slot: Math.max(0, HOURS.indexOf(sel.hour)),
     draft: null,
   }
@@ -49,9 +50,9 @@ function save(prev: State) {
     if (s.day !== prev.day || s.slot !== prev.slot) selectionStore.set({ date: dash(s.day), hour: HOURS[s.slot] })
     if (s.likes !== prev.likes) favoriteStore.set({ items: s.likes })
     if (s.paid !== prev.paid || s.q1 !== prev.q1 || s.want !== prev.want) {
-      courseStore.set({ paid: s.paid, lastTolerance: TOLERANCE_OPTIONS[s.q1]?.value ?? 'some', lastPurpose: (val(PURPOSE_OPTIONS, s.want) ?? 'any') as any })
+      courseStore.set({ paid: s.paid, lastTolerance: s.q1 === 2 ? 'none' : 'any', lastPurpose: (s.want && WANT_VAL[s.want]) || 'any' })
     }
-    if (s.courses !== prev.courses || s.chip !== prev.chip || s.seenTip !== prev.seenTip) extra.set({ courses: s.courses, chip: s.chip, seenTip: s.seenTip })
+    if (s.courses !== prev.courses || s.chip !== prev.chip || s.seenTip !== prev.seenTip || s.q1 !== prev.q1 || s.want !== prev.want) extra.set({ courses: s.courses, chip: s.chip, seenTip: s.seenTip, q1: s.q1, want: s.want })
   } catch { /* 저장 실패는 무시 */ }
 }
 export function set(patch: Partial<State> | ((s: State) => Partial<State>)) {

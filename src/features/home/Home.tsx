@@ -35,8 +35,8 @@ export default function Home() {
           <Burst className="absolute left-2.5 top-4" size={66}>{profile.age + '\n맞춤'}</Burst>
           <div className="absolute right-3 top-7 w-10 h-10 rounded-full bg-white ink grid place-items-center"><Heart name={h.p.n} size={36} /></div>
           {/* 말풍선은 작게, 산타 바로 옆에 붙인다(12-19) */}
-          <div className="absolute right-[112px] top-[96px] w-[188px]"><Bubble tail="r" className="!text-[13px] !leading-snug !px-2.5 !py-2 pop">{h.reason}</Bubble></div>
-          <Santa n={h.v.stage === 1 ? 10 : h.v.stage === 2 ? 11 : 12} size={128} className="absolute right-0 top-[84px] bob" />
+          <div className="absolute right-[98px] top-[96px] w-[188px]"><Bubble tail="r" className="!text-[13px] !leading-snug !px-2.5 !py-2 pop">{h.reason}</Bubble></div>
+          <Santa n={h.v.stage === 1 ? 10 : h.v.stage === 2 ? 11 : 12} size={128} className="absolute -right-[14px] top-[84px] bob" />
           <GlassCard className="absolute left-3 right-3 bottom-3 p-3.5 flex flex-col gap-2">
             <div className="flex items-center justify-between gap-2"><h2 className="font-head text-[30px] leading-none truncate">{h.p.s}</h2><Stamp lv={h.v.stage}>{h.v.label}</Stamp></div>
             <div className="flex items-center gap-2 text-xs"><span className="text-sub font-semibold">솔로 쾌적</span><b className="font-head text-xl text-red leading-none">{h.solo}</b><Cong lv={h.lv} src={h.srcLabel} /></div>

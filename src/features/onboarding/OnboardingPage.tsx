@@ -1,16 +1,16 @@
 import { useNavigate } from 'react-router'
 import { Chip } from '@/components/common/Chip'
-import { AGE_OPTIONS, SEX_OPTIONS } from '@/lib/constants'
+import { AGE_OPTIONS, SERVICE_NAME, SEX_OPTIONS } from '@/lib/constants'
 import { profileStore } from '@/lib/store'
 
-/** PRD 5.1 ON-1~7. 담당: wt/onboarding-profile — 현재는 동작하는 최소 구현 */
+/** PRD 5.1 ON-1~7. 이슈 #10. 현재는 동작하는 최소 구현 */
 export default function OnboardingPage() {
   const p = profileStore.use()
   const nav = useNavigate()
   const ready = p.age && p.sex && p.lonely !== null
   return (
     <section className="flex min-h-dvh flex-col gap-6 p-6">
-      <h1 className="text-xl font-bold">눈치게임 서울</h1>
+      <h1 className="text-xl font-bold">{SERVICE_NAME}</h1>
       <div className="flex flex-col gap-2"><p className="font-medium">나이대</p>
         <div className="flex flex-wrap gap-2">{AGE_OPTIONS.map((o) => <Chip key={o.value} selected={p.age === o.value} onClick={() => profileStore.set({ age: o.value })}>{o.label}</Chip>)}</div></div>
       <div className="flex flex-col gap-2"><p className="font-medium">성별</p>

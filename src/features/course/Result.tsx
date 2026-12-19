@@ -1,9 +1,9 @@
 // @ts-nocheck — 시연용 JS 화면을 옮긴 파일. 타입은 뒤에 붙인다(PR 본문 참고)
 // 결과(PRD 5.2.4): 코스 + 근거 블록. 값은 모두 계산식(calc.js)이고, 문장은 AI 문장이거나 문구 틀이다.
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useStore, set, nav, home } from '@/lib/store/solo';
 import { toast } from '@/components/common/kit';
-import { evidence, dayLabel, Q1, SNAPSHOT, isMatchWant, SHOP_SOURCE, sayLv } from '@/lib/solo/calc';
+import { evidence, dayLabel, Q1, SNAPSHOT, isMatchWant, SHOP_SOURCE, sayLv, AGES } from '@/lib/solo/calc';
 import { Screen, TopBar, Santa, Bubble, Btn, Cong, Heart, Mark, Icon, Photo, Tape, Stamp, lvBg, lvText, cx } from '@/components/common/kit';
 
 const KIND_N = (shops) => Object.entries(shops.reduce((m, k) => ({ ...m, [k.kind]: (m[k.kind] || 0) + 1 }), {})).map(([k, n]) => `${k} ${n}곳`).join(' · ');
@@ -20,6 +20,7 @@ export default function Result({ id }) {
   const course = courses.find((c) => c.id === id);
   useEffect(() => { if (!course) home(); }, [course]);
   const ev = useMemo(() => (course ? evidence(course, profile) : null), [course, profile]);
+  const [ageOpen, setAgeOpen] = useState(false);
   if (!course || !ev) return null;
 
   const v = course.verdict, first = course.stops[0], match = !!v.match;
@@ -130,12 +131,24 @@ export default function Result({ id }) {
       <p className="text-[11px] text-sub">{dayLabel(course.day)} · 값 종류 {[...new Set(ev.slots.filter((s) => s.open).map((s) => s.srcLabel))].join(' · ')} · 검은 칸이 고른 시간이에요.</p>
     </Block>),
 
-    peer: (<Block key="peer" id="b-peer" title="내 또래 · 이성 비율" tag={<Mark>실측</Mark>}>
+    peer: (<Block key="peer" id="b-peer" title="내 또래 · 성비" tag={<Mark>실측</Mark>}>
       <div className="flex items-end gap-3"><b className="font-head text-[36px] leading-none text-red">{ev.ageShare}%</b><span className="text-sm pb-0.5">가 {ev.age}예요</span></div>
       <div className="flex h-7 rounded-md border-[1.5px] border-ink overflow-hidden text-[11px] font-bold" role="img" aria-label={`남성 ${ev.m}% 여성 ${ev.f}%`}>
         <div className="bg-ink text-white grid place-items-center" style={{ width: ev.m + '%' }}>남 {ev.m}%</div>
         <div className="bg-red text-white grid place-items-center flex-1">여 {ev.f}%</div>
       </div>
+      <button type="button" className="self-start text-[13px] font-bold underline underline-offset-2 press" aria-expanded={ageOpen} aria-controls="age-dist" onClick={() => setAgeOpen((o) => !o)}>{ageOpen ? '접기' : '자세히 · 연령대 전체 보기'}</button>
+      {ageOpen && (() => {
+        const top = Math.max(...ev.p.a);
+        return (<ul id="age-dist" className="flex flex-col gap-1.5 fade" aria-label="연령대별 비율">{AGES.map((a, i) => {
+          const me = a === ev.age, val = ev.p.a[i];
+          return (<li key={a} className="flex items-center gap-2 text-[12px]">
+            <span className={cx('w-[64px] shrink-0', me ? 'font-extrabold' : 'text-sub')}>{a}{me ? ' · 나' : ''}</span>
+            <div className="flex-1 h-3.5 rounded-sm border border-ink bg-white overflow-hidden"><div className={cx('h-full', me ? 'bg-red' : 'bg-ink/35')} style={{ width: (val / top) * 100 + '%' }} /></div>
+            <b className={cx('w-[44px] text-right', me && 'text-red')}>{val}%</b>
+          </li>);
+        })}</ul>);
+      })()}
       <p className="text-[11px] text-sub">최근 실측 기준 · {SNAPSHOT}. 성비와 연령은 예측값이 없어서, 고른 날의 저녁 구성과 다를 수 있어요.</p>
     </Block>),
 

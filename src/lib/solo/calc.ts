@@ -193,7 +193,8 @@ export function candidates({ start, pos, day, slot, q1, want }, profile) {
   const k = K[q1], rule = WANT_RULE[want] || WANT_RULE['상관없어요'];
   const maxLv = [4, 3, 2][q1];
   const origin = start || (pos && inSeoul(pos) ? pos : null);
-  const slots = [slot, slot + 1, slot + 2].filter((s) => s <= 5);
+  // 23시는 귀가 시간이라 코스 뒷칸에 넣지 않는다(12-19). 23시에 나가는 경우만 그 한 칸.
+  const slots = [slot, slot + 1, slot + 2].filter((s, i) => (i === 0 ? s <= 5 : s <= 4));
   const build = (radius, lvLimit) => places.filter((p) => p !== start && slots.some((s) => isOpen(p, s)) && rule.ok(p))
     .filter((p) => !origin || (km(origin, p) <= radius && (!start || sameBank(start, p))))
     .map((p) => ({ p, km: origin ? km(origin, p) : null, ...at(p, day, slot, k) }))

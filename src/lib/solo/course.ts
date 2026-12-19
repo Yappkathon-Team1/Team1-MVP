@@ -21,7 +21,7 @@ function check(ai, base, ans) {
     const short = (t) => typeof t === 'string' && t.length > 0 && t.length <= 60;
     const stops = ai.stops.map((s, i) => {
       const p = byName[s.name], slot = ans.slot + i;
-      if (!p || !ok.has(p.n) || slot > 5 || !isOpen(p, slot) || !short(s.todo)) throw new Error('stop');
+      if (!p || !ok.has(p.n) || slot > (i === 0 ? 5 : 4) || !isOpen(p, slot) || !short(s.todo)) throw new Error('stop');
       return { slot, h: SLOTS[slot], name: p.n, short: p.s, todo: s.todo, ...at(p, ans.day, slot, K[ans.q1]) };
     });
     if (ans.start && stops[0].name !== ans.start.n) return null;

@@ -1,7 +1,7 @@
 // @ts-nocheck — 시연용 JS 화면을 옮긴 파일. 타입은 뒤에 붙인다(PR 본문 참고)
 // 홈(PRD 4.1): 날짜 · 시간 한 줄 → 추천 장소 카드 → 순위 칩 → 순위 10줄 → 검색 플로팅 버튼
 import { useMemo, useState } from 'react';
-import { useStore, set, nav, startCourse } from '@/lib/store/solo';
+import { useStore, set, nav, quickCourse } from '@/lib/store/solo';
 import { whenLabel, hero as pickHero, rank, kyobo, CHIPS, SNAPSHOT, photoBlurry } from '@/lib/solo/calc';
 import { Santa, Bubble, Chip, Cong, Heart, Stamp, Burst, Tape, Viewers, useLiveViewers, LIVE_ON, Photo, GlassCard, GlassButton, Icon, IconBtn, cx } from '@/components/common/kit';
 import DateSheet from './DateSheet';
@@ -34,16 +34,19 @@ export default function Home() {
           <span className="absolute right-2.5 top-2 text-[9px] text-white/85">사진 · 서울시 실시간 도시데이터</span>
           <Burst className="absolute left-2.5 top-4" size={66}>{profile.age + '\n맞춤'}</Burst>
           <div className="absolute right-3 top-7 w-10 h-10 rounded-full bg-white ink grid place-items-center"><Heart name={h.p.n} size={36} /></div>
-          <div className="absolute left-3 right-[118px] top-[104px]"><Bubble tail="r" className="text-[15px]">{h.reason}</Bubble></div>
-          <Santa n={h.v.stage === 1 ? 10 : h.v.stage === 2 ? 11 : 12} size={128} className="absolute right-0 top-[84px] bob" />
+          <div className="absolute left-3 right-[84px] top-[100px]"><Bubble tail="r" className="text-[15px] pop">{h.reason}</Bubble></div>
           <GlassCard className="absolute left-3 right-3 bottom-3 p-3.5 flex flex-col gap-2">
             <div className="flex items-center justify-between gap-2"><h2 className="font-head text-[30px] leading-none truncate">{h.p.s}</h2><Stamp lv={h.v.stage}>{h.v.label}</Stamp></div>
             <div className="flex items-center gap-2 text-xs"><span className="text-sub font-semibold">솔로 쾌적</span><b className="font-head text-xl text-red leading-none">{h.solo}</b><Cong lv={h.lv} src={h.srcLabel} /></div>
             <Viewers n={h.viewers} name={h.p.n} />
             <div className="flex items-center justify-between gap-2"><span className="text-[11px] text-sub">{profile.age} 기준 · {SNAPSHOT} 실측에서 계산</span>
-              <GlassButton onClick={() => startCourse(h.p.n)}>코스 보기 <Icon name="arrowR" size={16} stroke={2.6} /></GlassButton></div>
+              <GlassButton onClick={() => quickCourse(h.p.n)}>코스 보기 <Icon name="arrowR" size={16} stroke={2.6} /></GlassButton></div>
           </GlassCard>
         </section>
+      </div>
+      {/* 산타는 화면 오른쪽 끝 뒤에 숨어 있다가 고개만 내민다(12-19) */}
+      <div className="absolute right-0 top-[184px] w-[92px] h-[176px] overflow-hidden pointer-events-none z-10" aria-hidden="true">
+        <Santa n={h.v.stage === 1 ? 10 : h.v.stage === 2 ? 11 : 12} size={164} className="absolute left-[4px] top-0 peek" />
       </div>
 
       <Tape className="my-4 -rotate-1 scale-x-105">커플 출입 주의 · SOLO ONLY · 눈치 챙겨</Tape>
@@ -57,7 +60,7 @@ export default function Home() {
         {chip === 'kyobo' && <p className="text-xs text-sub -mt-1">지점 안의 값이 아니라 지점이 있는 일대의 값이에요. 17곳 중 문을 연 곳만 보여요.</p>}
         <ol className="flex flex-col gap-2.5">
           {rows.map((r) => (<li key={r.name}>
-            <div role="button" tabIndex={0} onClick={() => startCourse(r.p.n)} onKeyDown={(e) => e.key === 'Enter' && startCourse(r.p.n)}
+            <div role="button" tabIndex={0} onClick={() => quickCourse(r.p.n)} onKeyDown={(e) => e.key === 'Enter' && quickCourse(r.p.n)}
               className={cx('bg-white rounded-[14px] border-ink pl-3 pr-1.5 py-3 flex gap-2.5 press cursor-pointer', r.i <= 3 ? 'border-2 hard-sm' : 'border-[1.5px]')}>
               <span className={cx('font-head text-[24px] leading-none w-7 text-center shrink-0 pt-0.5', r.i <= 3 && 'text-red')}>{r.i}</span>
               <div className="flex-1 min-w-0 flex flex-col gap-1">

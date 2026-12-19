@@ -205,3 +205,14 @@ docs/TASKS.md         병렬 작업 목록
 - 질문 2 선택지 값, 질문 1 「적당히만」 유지 여부 (PRD 미결 24)
 - 결제 가격·상품 형태 (PRD 미결 2). 시연은 결제 버튼 → 시연용 열림
 - 장소 사진 저해상도 9곳 교체 (PRD 미결 18)
+
+## 11. DATA-MVP 연동 (혼잡도 데이터 서버)
+
+- 레포: [Yappkathon-Team1/DATA-MVP](https://github.com/Yappkathon-Team1/DATA-MVP) (FastAPI, Render 무료). 필드 설명은 그 레포의 `docs/API.md`
+- 앱이 쓰는 값: **혼잡도 단계(1~4)와 값 종류(실측·예측·추정)** 만. `GET /map?date=&hour=` 를 날짜마다 6개 시간대(8·11·14·17·20·23시) 받아 `src/lib/solo/calc.ts` 의 `at()` 에 덮어쓴다 (`src/lib/solo/live.ts`)
+- 커플 밀도 · 솔로 쾌적 · 판정 · 순위 계산식은 그대로 `calc.ts`. 성비 · 연령 · 결제 값도 그대로 `data.json`(실측 `SNAPSHOT` 기준)
+- 서버가 잠들었거나 오류면 앱에 넣어 둔 값으로 계산하고 20초 뒤 다시 시도. 받은 값은 5분 동안 재사용
+- 클라이언트: `src/lib/data/dataApi.ts`. 공개 GET API라 키 없음. 앱을 열 때 `warmUp()` 으로 서버를 미리 깨운다 (첫 요청 약 1분)
+- 서버 실측 시각: `LIVE_AT` (`calc.ts` 에서 export, 받기 전 `null`). 화면에 쓰려면 각 화면 담당이 가져다 쓴다
+- 끄기: `.env` 에 `VITE_DATA_API_URL=off` (또는 `VITE_USE_MOCK=true`). 다른 주소: `VITE_DATA_API_URL=https://...`
+- 시연 중 잠들지 않게 `.github/workflows/keep-data-warm.yml` 이 10분마다 서버를 부른다. 얍커톤이 끝나면 지운다

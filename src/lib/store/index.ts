@@ -18,12 +18,12 @@ export const toggleFavorite = (name: string) =>
 export const courseStore = createStore('nc:course', {
   used: [] as { date: string; firstPlace: string | null; at: string }[],
   paid: false,
-  lastTolerance: 'some' as Tolerance,
+  lastTolerance: 'any' as Tolerance,
   lastPurpose: 'any' as Purpose,
 })
 
 /** 진행 중인 코스 질문 답 (세션 단위) */
 export const draftStore = createStore('nc:course-draft', {
   place: null as string | null, date: DEFAULT_DATE, hour: DEFAULT_HOUR as number,
-  tolerance: 'some' as Tolerance, purpose: 'any' as Purpose, note: '',
+  tolerance: 'any' as Tolerance, purpose: 'any' as Purpose, note: '',
 })

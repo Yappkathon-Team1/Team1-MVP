@@ -184,7 +184,7 @@ export default function Result({ id }) {
   // 블록 순서(CR-8 · 5.2.5)
   const UP = { '맛집 탐방': ['eat', 'shops'], '액티비티': ['crowd', 'slots'], '만남(급함)': ['peer'], '만남(여유)': ['peer', 'density'], '문화 생활': ['density', 'crowd'], '상관없어요': ['density'] }[course.want] || [];
   const avoid = !match && v.stage === 4;
-  const base = ['time', 'shops', 'verdict', 'density', 'crowd', 'slots', 'peer', 'eat', 'alts', 'share', 'basis'];
+  const base = ['time', 'shops', 'verdict', 'density', 'crowd', 'slots', 'peer', 'eat', 'alts', 'share']; // 근거 카드는 뺐다(12-19)
   const head = avoid ? ['verdict', 'alts', 'course'] : ['course'];
   const order = [...head, ...UP.filter((k) => !head.includes(k)), ...base.filter((k) => !head.includes(k) && !UP.includes(k))];
 

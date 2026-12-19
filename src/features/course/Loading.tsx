@@ -15,7 +15,7 @@ export default function Loading({ redo, fromId }) {
     `${dayShort(draft.day)} ${SLOTS[draft.slot]}시 ${start ? start.s : '서울'} 인구 예측을 확인하고 있어요`,
     '커플이 얼마나 모이는지 계산하고 있어요',
     '덜 붐비는 시간을 찾고 있어요',
-    aiConnected() ? 'AI가 코스를 짜고 있어요' : '계산식으로 코스를 짜고 있어요',
+    aiConnected() ? 'AI에 코스를 물어보고 있어요' : '계산식으로 코스를 짜고 있어요',
   ] : [];
 
   useEffect(() => {
@@ -44,7 +44,7 @@ export default function Loading({ redo, fromId }) {
           <span className={cx('w-5 h-5 rounded-full border-2 border-ink grid place-items-center shrink-0 mt-px', n < i ? 'bg-ok text-white' : n === i ? 'bg-yel' : 'bg-white')}>{n < i && <Icon name="check" size={12} stroke={3.5} />}</span>
           <span>{t}</span></li>))}
       </ol>
-      <p className="px-5 text-center text-xs text-white/85">점수와 혼잡도는 계산식이 내요.{aiConnected() ? ' AI는 고르기와 문장만 맡아요.' : ' 지금은 AI 연결 전이라 코스도 계산식이 짜요.'}</p>
+      <p className="px-5 text-center text-xs text-white/85">점수와 혼잡도는 계산식이 내요.{aiConnected() ? ' AI는 고르기와 문장만 맡고, 안 되면 계산식으로 짜요.' : ' 지금은 AI 연결 전이라 코스도 계산식이 짜요.'}</p>
     </div>
   </Screen>);
 }

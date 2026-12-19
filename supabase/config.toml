@@ -1,2 +1,6 @@
 # Supabase CLI 설정 (GitHub Actions 배포용 최소 구성)
 project_id = "pyvtmhntwdpqbudpybvy"
+
+# 코스 Edge Function: 로그인이 없는 서비스라 JWT 검사를 끈다(공개용 키로 부른다). OpenAI 키는 Secrets 에만 둔다.
+[functions.course]
+verify_jwt = false

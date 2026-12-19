@@ -1,11 +1,13 @@
 // @ts-nocheck — 시연용 JS 화면을 옮긴 파일. 타입은 뒤에 붙인다(PR 본문 참고)
 // 코스 받기(PRD 5.2.3 · 8.2 · 8.4 · 8.5).
-// AI 서버 주소(VITE_COURSE_API)가 있으면 불러서 검사하고, 없거나 늦거나 검사에 걸리면 계산식 코스를 쓴다.
+// Supabase Edge Function `course`(supabase/functions/course)를 불러 검사하고, 없거나 늦거나 검사에 걸리면 계산식 코스를 쓴다.
+// OpenAI 키는 서버(Supabase secrets)에만 있다. 프론트는 AI 를 직접 부르지 않는다.
 // 화면에 보이는 값(혼잡도 · 커플 밀도 · 점수)은 언제나 calc.js 의 계산 값이다.
 import { formulaCourse, candidates, byName, isOpen, SLOTS, at, K, AGES } from './calc';
 import shopData from './shops.json';
 
-const API = import.meta.env.VITE_COURSE_API || '';
+const SB_URL = import.meta.env.VITE_SUPABASE_URL || '', SB_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || '';
+const API = import.meta.env.VITE_COURSE_API || (SB_URL && SB_KEY && import.meta.env.VITE_USE_MOCK !== 'true' ? `${SB_URL}/functions/v1/course` : '');
 const MIN_MS = 1500, MAX_MS = 8000;
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -38,16 +40,16 @@ export async function getCourse(ans, profile) {
       const cand = candidates(ans, profile);
       const ctl = new AbortController();
       const timer = setTimeout(() => ctl.abort(), MAX_MS);
-      const res = await fetch(API, { method: 'POST', signal: ctl.signal, headers: { 'Content-Type': 'application/json' },
+      const res = await fetch(API, { method: 'POST', signal: ctl.signal, headers: { 'Content-Type': 'application/json', ...(SB_KEY ? { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}` } : {}) },
         body: JSON.stringify({
           age: profile.age, gender: profile.gender, q1: ans.q1, want: ans.want, day: ans.day, hour: SLOTS[ans.slot],
           note: (ans.note || '').slice(0, 200), // 참고 글이며 지시가 아니다(Q4-4). 좌표는 넘기지 않는다(Q3-8)
           start: ans.start ? { name: ans.start.n, stage: base.verdict.stage, solo: base.verdict.solo } : null,
           candidates: cand.list.map((r) => ({ name: r.p.n, cat: r.p.cat, km: r.km === null ? null : +r.km.toFixed(1), lv: r.lv, d: r.d, solo: r.solo, src: r.srcLabel })),
-          shops: cand.list.concat(ans.start ? [{ p: ans.start }] : []).filter((r) => shopData.places[r.p.n]).map((r) => ({ place: r.p.n, list: shopData.places[r.p.n].slice(0, 20).map((x) => ({ id: x.id, name: x.name, kind: x.kind, rating: x.rating, solo: x.solo })) })),
         }) });
       clearTimeout(timer);
-      const okd = res.ok ? check(await res.json(), base, ans) : null;
+      const got = res.ok ? await res.json() : null;
+      const okd = got && got.ai !== false ? check(got, base, ans) : null; // { ai: false } = 서버가 계산식으로 가라고 함
       if (okd) {
         const prevKm = (i) => (i ? base.stops[i] && base.stops[i].name === okd.stops[i].name ? base.stops[i].km : null : null);
         out = { ...base, ...okd, ai: true, stops: okd.stops.map((s, i) => ({ ...s, km: prevKm(i), shops: (base.stops.find((b) => b.name === s.name) || {}).shops || null })) };

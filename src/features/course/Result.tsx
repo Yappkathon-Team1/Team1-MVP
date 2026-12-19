@@ -40,7 +40,7 @@ export default function Result({ id }) {
   const B = {
     course: (<Block key="course" id="b-course" title="오늘의 코스" tag={course.ai ? <Mark>AI 추천</Mark> : <Mark>계산식 코스</Mark>}>
       <p className="font-jua text-[17px] leading-snug">{course.summary}</p>
-      <p className="text-[11px] text-sub -mt-1">{course.ai ? <>장소와 순서는 AI 추천, 문장은 <Mark>AI 문장</Mark> · 혼잡도와 점수는 계산 값</> : '아직 AI가 연결되지 않아 계산식으로 짠 코스예요. 문장은 문구 틀이에요.'}</p>
+      <p className="text-[11px] text-sub -mt-1">{course.ai ? <>장소와 순서는 AI 추천, 문장은 <Mark>AI 문장</Mark> · 혼잡도와 점수는 계산 값</> : '계산식으로 짠 코스예요. 문장은 문구 틀이에요.'}</p>
       <ol className="flex flex-col gap-2.5">
         {course.stops.map((s, i) => (<li key={s.slot}>
           {s.km != null && <div className="text-[11px] text-sub pl-[64px] pb-1.5">↓ 앞 장소에서 직선 {s.km}km</div>}

@@ -27,7 +27,7 @@ const Q1 = ['상관없어요', '적당히만', '꼴도 보기 싫어요']
 const SYSTEM = `너는 「솔로 대피소」의 코스 작성기다. 혼자 나가는 사람에게 서울 안에서 1~3곳짜리 코스를 짜 준다.
 규칙:
 1. 장소는 반드시 「후보」 목록의 name 그대로만 쓴다. 목록에 없는 장소 · 가게 이름을 지어내지 않는다.
-2. 「시작 장소」가 있으면 첫 칸은 그 장소다. 칸은 3시간 간격이고 최대 3칸, 23시를 넘기지 않는다. 같은 장소를 두 번 쓰지 않는다.
+2. 「시작 장소」가 있으면 첫 칸은 그 장소다. 칸은 3시간 간격이고 최대 3칸, 두 번째 칸부터는 20시를 넘기지 않는다(23시는 귀가 시간). 같은 장소를 두 번 쓰지 않는다.
 3. 숫자(점수 · 인원 · 비율 · 거리)를 새로 만들지 않는다. 받은 값만 그대로 말할 수 있다.
 4. 「커플 수」 「커플 비율」이라는 말을 쓰지 않는다. 혼잡도는 예측 · 추정이므로 「~로 보여요」처럼 단정하지 않는다.
 5. 시작 장소의 판정 단계가 4(오늘은 피하세요)이면 그곳을 편하다고 쓰지 않는다. 짧게 보고 옮기는 흐름으로 쓴다.
@@ -57,7 +57,7 @@ Deno.serve(async (req) => {
   const start = b.start && typeof b.start.name === 'string' ? { ...b.start, name: b.start.name.slice(0, 40) } : null
   if (!cands.length && !start) return fallback('no_candidates')
   const hour = [8, 11, 14, 17, 20, 23].includes(Number(b.hour)) ? Number(b.hour) : 17
-  const maxStops = Math.min(3, 1 + (23 - hour) / 3)
+  const maxStops = hour >= 20 ? 1 : Math.min(3, 1 + (20 - hour) / 3) // 23시는 귀가 시간이라 뒷칸에 넣지 않는다
   const allowed = new Set([...cands.map((c) => c.name), ...(start ? [start.name] : [])])
 
   const user = [

@@ -73,6 +73,8 @@ input, textarea { font: inherit; color: inherit; }
 .sheet-up { animation: up .22s ease-out; }
 @keyframes bob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
 .bob { animation: bob 2.2s ease-in-out infinite; }
+@keyframes peek { from { transform: translateX(110%) rotate(0deg); } 70% { transform: translateX(-4%) rotate(-14deg); } to { transform: translateX(0) rotate(-12deg); } }
+.peek { transform: rotate(-12deg); transform-origin: 30% 100%; animation: peek .8s cubic-bezier(.2,.8,.3,1) .3s both; }
 @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
 .fade { animation: fade .25s ease-out; }
-@media (prefers-reduced-motion: reduce) { .tape > span, .bob, .pop, .sheet-up, .fade { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .tape > span, .bob, .pop, .sheet-up, .fade, .peek { animation: none; } }

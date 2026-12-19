@@ -88,6 +88,13 @@ export function startCourse(place: string | null = null) {
   set({ draft: { place, day: s.day, slot: s.slot, q1: s.q1, want: s.want, note: '', pos: null, pick: place ? place : undefined } })
   nav('q', { step: 1 })
 }
+// 홈의 순위 줄 · 추천 카드에서 장소를 고르면 질문 없이 바로 코스 결과로 간다(12-19).
+// 답은 지난번 값, 없으면 기본값(커플 적당히 · 상관없어요). 해커톤 시연용이라 무료 횟수로 막지 않는다.
+export function quickCourse(place: string) {
+  const s = state
+  set({ draft: { place, day: s.day, slot: s.slot, q1: s.q1, want: s.want || '상관없어요', note: '', pos: null, pick: place } })
+  nav('loading')
+}
 export function setDraft(patch: Partial<Draft>) { set((s) => ({ draft: { ...(s.draft as Draft), ...patch } })) }
 // 받은 코스 저장. count = 무료 횟수에 넣을지(다시 짜기 · 다시 열기는 false)
 export function saveCourse(course: any, count: boolean) {

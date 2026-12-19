@@ -1,7 +1,78 @@
+/* 레이어 순서를 먼저 못 박는다: Liquid Glass 가 실행 중에 넣는 스타일이 components 레이어를 먼저 선언해서
+   우리 부품 클래스(solo)가 base 초기화에 지는 일을 막는다. */
+@layer theme, base, solo, components, utilities;
 @import "tailwindcss";
 
 @theme {
-  --font-sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --color-red: #E5132B;
+  --color-redd: #A80D1E;
+  --color-cream: #FFF1D6;
+  --color-paper: #FFFAEE;
+  --color-ink: #161212;
+  --color-yel: #FFD60A;
+  --color-sub: #6F655A;
+  --color-line: #EADCC0;
+  --color-ok: #0E9F4F;
+  --color-mid: #6F655A;
+  --color-warn: #E07B00;
+  --color-bad: #C4001A;
+  --font-head: "Black Han Sans", "Pretendard Variable", sans-serif;
+  --font-jua: "Jua", "Pretendard Variable", sans-serif;
+  --font-do: "Do Hyeon", "Pretendard Variable", sans-serif;
+  --font-bun: "Bungee", "Black Han Sans", sans-serif;
+  --font-sans: "Pretendard Variable", Pretendard, -apple-system, "Apple SD Gothic Neo", sans-serif;
 }
-html, body, #root { height: 100%; }
-body { -webkit-font-smoothing: antialiased; }
+
+@layer base {
+html, body { margin: 0; background: #2a1a1c; }
+body { font-family: var(--font-sans); color: var(--color-ink); -webkit-font-smoothing: antialiased; word-break: keep-all; }
+#root { min-height: 100dvh; }
+button { font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+input, textarea { font: inherit; color: inherit; }
+
+}
+
+@layer solo {
+/* 앱 틀: 모바일 웹 375 기준, 넓은 화면에서는 가운데 430 */
+.app { position: relative; width: 100%; max-width: 430px; min-height: 100dvh; background: var(--color-cream); overflow-x: hidden; }
+.fixed-in { position: fixed; left: 50%; transform: translateX(-50%); width: 100%; max-width: 430px; pointer-events: none; z-index: 30; }
+.fixed-in > * { pointer-events: auto; }
+
+/* B급: 굵은 외곽선 + 딱딱한 그림자 */
+.ink { border: 2px solid var(--color-ink); }
+.hard { box-shadow: 4px 4px 0 var(--color-ink); }
+.hard-sm { box-shadow: 3px 3px 0 var(--color-ink); }
+.press { transition: transform .08s, box-shadow .08s; }
+.press:active { transform: translate(3px, 3px); box-shadow: 0 0 0 var(--color-ink); }
+.card { background: #fff; border: 2px solid var(--color-ink); border-radius: 16px; box-shadow: 4px 4px 0 var(--color-ink); }
+.tape { background: var(--color-ink); color: var(--color-yel); font-family: var(--font-do); font-size: 14px; white-space: nowrap; overflow: hidden; padding: 5px 0; }
+.tape > span { display: inline-block; animation: tape 18s linear infinite; }
+@keyframes tape { to { transform: translateX(-50%); } }
+.hl { background: linear-gradient(transparent 35%, var(--color-yel) 35%); padding: 0 4px; }
+.stamp { display: inline-block; font-family: var(--font-head); border: 2.5px solid currentColor; border-radius: 6px; padding: 1px 9px; transform: rotate(-4deg); white-space: nowrap; }
+.burst { display: grid; place-items: center; text-align: center; font-family: var(--font-head); line-height: 1.05; background: var(--color-yel); color: var(--color-ink);
+  clip-path: polygon(50% 0%,59% 9%,71% 4%,75% 16%,88% 15%,87% 28%,98% 33%,92% 45%,100% 55%,90% 62%,94% 75%,82% 77%,80% 90%,68% 87%,60% 98%,50% 90%,40% 98%,32% 87%,20% 90%,18% 77%,6% 75%,10% 62%,0% 55%,8% 45%,2% 33%,13% 28%,12% 15%,25% 16%,29% 4%,41% 9%); transform: rotate(-10deg); }
+.bubble { position: relative; background: #fff; border: 2px solid var(--color-ink); border-radius: 14px; padding: 10px 12px; font-family: var(--font-jua); font-size: 16px; line-height: 1.35; }
+.bubble::after { content: ""; position: absolute; width: 12px; height: 12px; background: #fff; border: 2px solid var(--color-ink); border-left: 0; border-bottom: 0; }
+.bubble.tail-r::after { right: -8px; top: 50%; transform: translateY(-50%) rotate(45deg); }
+.bubble.tail-l::after { left: -8px; top: 50%; transform: translateY(-50%) rotate(-135deg); }
+.bubble.tail-b::after { left: var(--tx, 50%); bottom: -8px; transform: rotate(135deg); }
+.bubble.tail-none::after { display: none; }
+.nosb::-webkit-scrollbar { display: none; } .nosb { scrollbar-width: none; }
+
+/* Liquid Glass 대체(4.2): 라이브러리 설치 전까지 CSS 로 흉내 낸 유리. 부품 이름은 같게 둔다. */
+.glass { position: relative; background: rgba(255,255,255,.72); backdrop-filter: blur(14px) saturate(1.6); -webkit-backdrop-filter: blur(14px) saturate(1.6);
+  border: 1px solid rgba(255,255,255,.7); box-shadow: 0 8px 24px rgba(0,0,0,.22), inset 0 1px 0 rgba(255,255,255,.9), inset 0 -1px 0 rgba(0,0,0,.06); }
+.glass-red { background: rgba(229,19,43,.86); color: #fff; border-color: rgba(255,255,255,.45); box-shadow: 0 8px 22px rgba(120,0,16,.4), inset 0 1px 0 rgba(255,255,255,.55), inset 0 -2px 6px rgba(0,0,0,.18); }
+
+}
+
+@keyframes pop { from { transform: scale(.9); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.pop { animation: pop .18s ease-out; }
+@keyframes up { from { transform: translateY(100%); } to { transform: translateY(0); } }
+.sheet-up { animation: up .22s ease-out; }
+@keyframes bob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+.bob { animation: bob 2.2s ease-in-out infinite; }
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+.fade { animation: fade .25s ease-out; }
+@media (prefers-reduced-motion: reduce) { .tape > span, .bob, .pop, .sheet-up, .fade { animation: none; } }

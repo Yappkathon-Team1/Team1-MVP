@@ -1,5 +1,8 @@
-import { Placeholder } from '@/components/common/Placeholder'
+import { useLocation } from 'react-router'
+import Loading from './Loading'
 
+/** 5.2.3 코스 짜는 중 */
 export default function CourseLoadingPage() {
-  return <Placeholder title="코스 짜는 중" prd="5.2.3" links={[{ to: "/course/result", label: "결과" }, ]} />
+  const st = (useLocation().state ?? {}) as { redo?: boolean; fromId?: string }
+  return <Loading redo={!!st.redo} fromId={st.fromId} />
 }

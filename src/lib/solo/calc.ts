@@ -230,7 +230,7 @@ function pickShops(p, slot, want, used) {
   const order = want === '맛집 탐방' ? (meal ? ['밥', '카페'] : ['카페', '밥']) : meal ? ['밥', '카페'] : ['카페'];
   const out = [];
   for (const o of order) {
-    const pool = all.filter((x) => !used.has(x.id) && (o === '카페' ? x.kind === '카페' : x.kind !== '카페'));
+    const pool = all.filter((x) => !used.has(x.id) && (o === '카페' ? x.kind === '카페' : x.kind !== '카페' && x.kind !== '와인바' && x.kind !== '포차')); // 술집 계열은 한 끼 추천에서 뺀다
     const best = pool.find((x) => x.solo) && o === '밥' ? pool.filter((x) => x.solo)[0] : pool[0]; // 밥집은 혼밥 검색에 나온 곳을 먼저
     if (!best) continue;
     used.add(best.id);

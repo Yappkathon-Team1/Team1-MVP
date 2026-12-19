@@ -2,6 +2,7 @@
 // 계산 모듈: PRD 7장(계산식) · 5.2.4(판정) · 5.2.5(후보) · 8.3 · 8.5(계산식 코스).
 // 값 · 순위 · 판정은 모두 여기서 낸다. AI 는 문장과 고르기만 맡는다(lib/course.js).
 import raw from './data.json';
+import { asOf } from './live';
 import photos from './photos.json';
 import shopData from './shops.json';
 import { createEngine, SLOTS, LV, SPOT, VIBE, VIBE_NIGHT, VIBE_LATE_OFF, DAYTIME, shortName, dayInfo, km, josa, ieyo } from './engine';
@@ -17,7 +18,7 @@ const eng = createEngine(places);
 export const byName = Object.fromEntries(places.map((p) => [p.n, p]));
 
 // ---- 날짜
-export const SNAPSHOT = '12-19 10:50'; // 실측 기준 시각
+export const SNAPSHOT = asOf; // 실측 기준 시각(live.ts)
 export const DAYS = ['today', '20261220', '20261221', '20261222', '20261223', '20261224', '20261225', '20261226', '20261227', '20261228', '20261229', '20261230', '20261231', '20270101'];
 export const DATE_CHIPS = [
   { k: 'today', t: '오늘' }, { k: '20261220', t: '이번 주말' }, { k: '20261224', t: '이브', ev: true }, { k: '20261225', t: '성탄절', ev: true },
@@ -193,8 +194,7 @@ export function candidates({ start, pos, day, slot, q1, want }, profile) {
   const k = K[q1], rule = WANT_RULE[want] || WANT_RULE['상관없어요'];
   const maxLv = [4, 3, 2][q1];
   const origin = start || (pos && inSeoul(pos) ? pos : null);
-  // 23시는 귀가 시간이라 코스 뒷칸에 넣지 않는다(12-19). 23시에 나가는 경우만 그 한 칸.
-  const slots = [slot, slot + 1, slot + 2].filter((s, i) => (i === 0 ? s <= 5 : s <= 4));
+  const slots = [slot, slot + 1, slot + 2].filter((s) => s <= 5);
   const build = (radius, lvLimit) => places.filter((p) => p !== start && slots.some((s) => isOpen(p, s)) && rule.ok(p))
     .filter((p) => !origin || (km(origin, p) <= radius && (!start || sameBank(start, p))))
     .map((p) => ({ p, km: origin ? km(origin, p) : null, ...at(p, day, slot, k) }))

@@ -8,7 +8,7 @@ const TODAY = '20261219';
 const DATES = ['today', '20261220', '20261221', '20261222', '20261223', '20261224', '20261225', '20261226', '20261227', '20261228', '20261229', '20261230', '20261231', '20270101'];
 const DATE_TAG = { today: '오늘', '20261224': '이브', '20261225': '성탄절', '20261231': '연말', '20270101': '새해' };
 const SRC = {
-  obs: '실측 12/19 10:50',
+  obs: '실측 12/19 15:40',
   obsEv: '실측 12/18(금) 18~22시',
   fc: '서울시 예측',
   est: '가정',
@@ -92,6 +92,7 @@ function createEngine(places) {
     const i = ctx.slot;
     if (ctx.day === 'today') return { v: p.l[SIDX[i]], src: i <= 1 ? 'obs' : 'fc' };
     if (p.fc) return { v: p.fc[ctx.day][i], src: 'fc' };
+    if (p.est) return { v: p.est[ctx.day][i], src: 'est' }; // 데이터 서버 추정: 2023~2025년 12월 생활인구 기반
     return { v: clamp(Math.round(p.l[SIDX[i]] + DIFF[ctx.day][i]), 1, 4), src: 'est' };
   }
 

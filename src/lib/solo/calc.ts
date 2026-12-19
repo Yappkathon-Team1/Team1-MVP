@@ -161,6 +161,11 @@ const WANT_RULE = {
   '상관없어요': { ok: () => true, key: (r) => r.solo },
 };
 export const isMatchWant = (w) => w && w.startsWith('만남');
+// 만남(급함)은 17시부터 밥 · 카페 대신 술집(포차 · 와인바 · 이자카야 · 요리주점)을 붙인다. 10대 프로필에는 붙이지 않는다.
+const isPocha = (x) => x.kind === '포차';
+const isBar = (x) => isPocha(x) || x.kind === '와인바' || ['바(BAR)', '와인', '술집', '요리주점', '이자카야'].includes(x.cat);
+const barNight = (want, slot, profile) => want === '만남(급함)' && SLOTS[slot] >= 17 && profile.age !== '10대';
+const hasPocha = (p) => (shopData.places[p.n] || []).some(isPocha);
 
 // 추천 장소 카드(7.8) — 계산식이 고른다
 export function hero(day, slot, profile, lastWant) {
@@ -195,11 +200,12 @@ export function candidates({ start, pos, day, slot, q1, want }, profile) {
   const maxLv = [4, 3, 2][q1];
   const origin = start || (pos && inSeoul(pos) ? pos : null);
   const slots = [slot, slot + 1, slot + 2].filter((s) => s <= 5);
+  const pocha = (p) => slots.slice(start ? 1 : 0).some((s) => barNight(want, s, profile)) && hasPocha(p);
   const build = (radius, lvLimit) => places.filter((p) => p !== start && slots.some((s) => isOpen(p, s)) && rule.ok(p))
     .filter((p) => !origin || (km(origin, p) <= radius && (!start || sameBank(start, p))))
     .map((p) => ({ p, km: origin ? km(origin, p) : null, ...at(p, day, slot, k) }))
-    .filter((r) => r.lv <= lvLimit && !(rule.drop && rule.drop(r)))
-    .map((r) => ({ ...r, key: rule.key(r, profile) + (worthVisit(r.p) ? 15 : 0) - (r.km === null ? 0 : 6 * r.km) + (want === '맛집 탐방' && shopData.places[r.p.n] ? 40 : 0) }))
+    .filter((r) => (r.lv <= lvLimit || (q1 < 2 && pocha(r.p))) && !(rule.drop && rule.drop(r) && !pocha(r.p)))
+    .map((r) => ({ ...r, key: rule.key(r, profile) + (worthVisit(r.p) ? 15 : 0) - (r.km === null ? 0 : 6 * r.km) + (want === '맛집 탐방' && shopData.places[r.p.n] ? 40 : 0) + (pocha(r.p) ? 40 : 0) }))
     .sort((a, b) => b.key - a.key).slice(0, 8);
   let c = build(2.5, maxLv), widened = null;
   // TECHNICAL.md 3.4: 이후 코스는 2.5km 안. 다음 칸을 하나도 못 채울 때만 넓힌다.
@@ -209,8 +215,10 @@ export function candidates({ start, pos, day, slot, q1, want }, profile) {
 }
 
 // ---- 계산식 코스(8.5). AI 없이 짠다. 문장은 문구 틀.
-function todo(p, slot, want) {
+function todo(p, slot, want, shops) {
   const v = vibeOf(p, slot);
+  const bar = want === '만남(급함)' && (shops || []).find((x) => x.bar);
+  if (bar) return `${bar.kind} 한잔`;
   if (want === '맛집 탐방') return SLOTS[slot] >= 23 ? '야식 한 그릇' : SLOTS[slot] >= 20 ? '늦은 저녁 한 끼' : SLOTS[slot] >= 17 ? '저녁 한 끼' : SLOTS[slot] >= 14 ? '디저트와 커피' : '든든한 한 끼';
   if (v) return v;
   if (p.cat === '공원') return SLOTS[slot] >= 17 ? '밤 산책' : '산책';
@@ -222,14 +230,24 @@ function todo(p, slot, want) {
 // 계산식 코스는 시간대에 맞는 업종을 평점순으로 1~2곳 붙인다(8.5). 고른 이유 한 줄은 문구 틀.
 export const SHOP_SOURCE = shopData.source;
 export const hasShops = (name) => !!shopData.places[name];
-function pickShops(p, slot, want, used) {
+function pickShops(p, slot, want, used, profile) {
   const all = shopData.places[p.n];
   if (!all) return null;
   const h = SLOTS[slot];
   const meal = h === 11 || h === 17 || h === 20;
-  const order = want === '맛집 탐방' ? (meal ? ['밥', '카페'] : ['카페', '밥']) : meal ? ['밥', '카페'] : ['카페'];
+  const order = barNight(want, slot, profile) ? (h === 17 ? ['술', '밥'] : ['술', '술']) : want === '맛집 탐방' ? (meal ? ['밥', '카페'] : ['카페', '밥']) : meal ? ['밥', '카페'] : ['카페'];
   const out = [];
   for (const o of order) {
+    if (o === '술') {
+      const bars = all.filter((x) => !used.has(x.id) && isBar(x));
+      const b = bars.find(isPocha) || bars.find((x) => x.kind === '와인바') || bars[0]; // 포차 → 와인바 → 나머지, 같은 종류끼리는 평점순
+      if (!b) continue;
+      used.add(b.id);
+      const kind = isPocha(b) || b.kind === '와인바' ? b.kind : '술집';
+      out.push({ id: b.id, name: b.name, kind, cat: b.cat, rating: b.rating, reviews: b.reviews, solo: b.solo, bar: true,
+        why: b.tag === '헌팅포차 검색' ? `${h}시엔 헌팅포차 검색에 나오는 포차로` : kind === '와인바' ? `${h}시엔 바에 앉아 가볍게 한잔` : `${h}시엔 술 한잔 곁들이기` });
+      continue;
+    }
     const pool = all.filter((x) => !used.has(x.id) && (o === '카페' ? x.kind === '카페' : x.kind !== '카페' && x.kind !== '와인바' && x.kind !== '포차')); // 술집 계열은 한 끼 추천에서 뺀다
     const best = pool.find((x) => x.solo) && o === '밥' ? pool.filter((x) => x.solo)[0] : pool[0]; // 밥집은 혼밥 검색에 나온 곳을 먼저
     if (!best) continue;
@@ -238,6 +256,11 @@ function pickShops(p, slot, want, used) {
     out.push({ id: best.id, name: best.name, kind: best.kind, cat: best.cat, rating: best.rating, reviews: best.reviews, solo: best.solo, why });
   }
   return out.length ? out : null;
+}
+// AI 가 고른 칸에도 같은 규칙으로 가게를 붙인다
+export function shopsFor(stops, want, profile) {
+  const used = new Set();
+  return stops.map((s) => pickShops(byName[s.name], s.slot, want, used, profile));
 }
 export function formulaCourse(ans, profile) {
   const { start, day, slot, q1, want, note } = ans;
@@ -250,9 +273,10 @@ export function formulaCourse(ans, profile) {
   for (let i = 0; i < n; i++) {
     const s = cand.slots[i];
     let p = i === 0 && start ? start : null;
-    if (!p) { const c = cand.list.find((r) => !used.has(r.p.n) && isOpen(r.p, s) && (!prev || (km(prev, r.p) <= (start ? 5 : 3.5) && sameBank(prev, r.p)))); if (!c) break; p = c.p; }
+    if (!p) { const c = cand.list.find((r) => !used.has(r.p.n) && isOpen(r.p, s) && !(SLOTS[s] < 17 && barNight(want, slot + n - 1, profile) && hasPocha(r.p)) && (!prev || (km(prev, r.p) <= (start ? 5 : 3.5) && sameBank(prev, r.p)))); if (!c) break; p = c.p; }
     used.add(p.n);
-    stops.push({ slot: s, h: SLOTS[s], name: p.n, short: p.s, todo: todo(p, s, want), km: prev ? +km(prev, p).toFixed(1) : null, shops: pickShops(p, s, want, usedShop), ...at(p, day, s, k) });
+    const shops = pickShops(p, s, want, usedShop, profile);
+    stops.push({ slot: s, h: SLOTS[s], name: p.n, short: p.s, todo: todo(p, s, want, shops), km: prev ? +km(prev, p).toFixed(1) : null, shops, ...at(p, day, s, k) });
     prev = p;
   }
   const first = byName[stops[0].name];

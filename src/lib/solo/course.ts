@@ -3,7 +3,7 @@
 // Supabase Edge Function `course`(supabase/functions/course)를 불러 검사하고, 없거나 늦거나 검사에 걸리면 계산식 코스를 쓴다.
 // OpenAI 키는 서버(Supabase secrets)에만 있다. 프론트는 AI 를 직접 부르지 않는다.
 // 화면에 보이는 값(혼잡도 · 커플 밀도 · 점수)은 언제나 calc.js 의 계산 값이다.
-import { formulaCourse, candidates, byName, isOpen, SLOTS, at, K, AGES } from './calc';
+import { formulaCourse, candidates, shopsFor, byName, isOpen, SLOTS, at, K, AGES } from './calc';
 import shopData from './shops.json';
 
 const SB_URL = import.meta.env.VITE_SUPABASE_URL || '', SB_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || '';
@@ -25,6 +25,9 @@ function check(ai, base, ans) {
       return { slot, h: SLOTS[slot], name: p.n, short: p.s, todo: s.todo, ...at(p, ans.day, slot, K[ans.q1]) };
     });
     if (ans.start && stops[0].name !== ans.start.n) return null;
+    // 만남(급함): 계산식 코스에 포차 동네가 있으면 AI 코스의 저녁 칸에도 있어야 한다
+    const pocha = base.stops.find((b) => (b.shops || []).some((x) => x.kind === '포차'));
+    if (pocha && !stops.some((x) => x.name === pocha.name && x.h >= 17)) return null;
     if (![ai.summary, ai.reason, ai.share].every(short)) return null;
     if (base.verdict.stage >= 4 && /여유롭게|편하게 즐기/.test(ai.summary + ai.reason)) return null;
     // 한 줄 판정의 이유(reason)는 계산 값에서 나온 문구 틀을 그대로 쓴다 — AI 문장이 판정 단계와 어긋나지 않게.
@@ -53,7 +56,8 @@ export async function getCourse(ans, profile) {
       const okd = got && got.ai !== false ? check(got, base, ans) : null; // { ai: false } = 서버가 계산식으로 가라고 함
       if (okd) {
         const prevKm = (i) => (i ? base.stops[i] && base.stops[i].name === okd.stops[i].name ? base.stops[i].km : null : null);
-        out = { ...base, ...okd, ai: true, stops: okd.stops.map((s, i) => ({ ...s, km: prevKm(i), shops: (base.stops.find((b) => b.name === s.name) || {}).shops || null })) };
+        const shops = shopsFor(okd.stops, ans.want, profile);
+        out = { ...base, ...okd, ai: true, stops: okd.stops.map((s, i) => ({ ...s, km: prevKm(i), shops: shops[i] })) };
       }
     } catch { /* 늦거나 실패 → 계산식 코스 */ }
   }

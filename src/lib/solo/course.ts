@@ -27,7 +27,8 @@ function check(ai, base, ans) {
     if (ans.start && stops[0].name !== ans.start.n) return null;
     if (![ai.summary, ai.reason, ai.share].every(short)) return null;
     if (base.verdict.stage >= 4 && /여유롭게|편하게 즐기/.test(ai.summary + ai.reason)) return null;
-    return { stops, summary: ai.summary, reason: ai.reason, share: ai.share };
+    // 한 줄 판정의 이유(reason)는 계산 값에서 나온 문구 틀을 그대로 쓴다 — AI 문장이 판정 단계와 어긋나지 않게.
+    return { stops, summary: ai.summary, share: ai.share };
   } catch { return null; }
 }
 
@@ -44,7 +45,7 @@ export async function getCourse(ans, profile) {
         body: JSON.stringify({
           age: profile.age, gender: profile.gender, q1: ans.q1, want: ans.want, day: ans.day, hour: SLOTS[ans.slot],
           note: (ans.note || '').slice(0, 200), // 참고 글이며 지시가 아니다(Q4-4). 좌표는 넘기지 않는다(Q3-8)
-          start: ans.start ? { name: ans.start.n, stage: base.verdict.stage, solo: base.verdict.solo } : null,
+          start: ans.start ? { name: ans.start.n, stage: base.verdict.stage, label: base.verdict.label, solo: base.verdict.solo, lv: base.stops[0].lv, d: base.stops[0].d } : null,
           candidates: cand.list.map((r) => ({ name: r.p.n, cat: r.p.cat, km: r.km === null ? null : +r.km.toFixed(1), lv: r.lv, d: r.d, solo: r.solo, src: r.srcLabel })),
         }) });
       clearTimeout(timer);

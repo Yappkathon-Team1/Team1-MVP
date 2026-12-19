@@ -89,7 +89,7 @@ export default function Result({ id }) {
       {!paid && <Btn small className="w-full" onClick={() => nav('paywall', { from: 'result' })}><Icon name="lock" size={18} />가게 이름 열기</Btn>}
     </Block>),
 
-    verdict: (<Block key="verdict" id="b-verdict" title="한 줄 판정" tag={course.ai ? <Mark>AI 문장</Mark> : <Mark>문구 틀</Mark>}>
+    verdict: (<Block key="verdict" id="b-verdict" title="한 줄 판정" tag={<Mark>문구 틀</Mark>}>
       <div className="flex items-center gap-3">
         <Santa n={pose} size={96} className="shrink-0 bob" />
         <div className="flex-1 min-w-0 flex flex-col gap-2 items-start">

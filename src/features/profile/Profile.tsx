@@ -3,6 +3,7 @@
 import { useStore, set, nav, startCourse, resetAll } from '@/lib/store/solo';
 import { AGES, byName, dayLabel, SLOTS } from '@/lib/solo/calc';
 import { Screen, TopBar, Santa, Bubble, Chip, Heart, Icon, Photo } from '@/components/common/kit';
+import { DevTimePanel } from '@/components/common/DevTime';
 
 const GENDERS = ['남성', '여성', '밝히지 않음'];
 
@@ -57,6 +58,8 @@ export default function Profile() {
             </button></li>))}
         </ul>
       </section>
+
+      <DevTimePanel />
 
       <button onClick={() => { if (window.confirm('온보딩 답, 찜, 받은 코스를 모두 지우고 처음으로 돌아갈까요?')) resetAll(); }} className="self-center text-xs text-sub underline underline-offset-2 mt-2">처음부터 다시(시연용 초기화)</button>
     </div>

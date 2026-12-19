@@ -7,7 +7,7 @@
 | 구분 | URL | 비고 |
 |---|---|---|
 | **프론트** | https://team1-mvp.vercel.app | `main`에 머지되면 Vercel이 자동 배포 |
-| **백엔드** | Supabase 프로젝트 API: https://pyvtmhntwdpqbudpybvy.supabase.co | `main`에 머지되면 `supabase/` 변경분 자동 배포 |
+| **백엔드** | Supabase 프로젝트 API: https://pyvtmhntwdpqbudpybvy.supabase.co | 대시보드 접근·공유 값은 6장 |
 
 ## 2. 아키텍처
 
@@ -102,7 +102,51 @@ npm run dev
 2. PR → 머지하면 자동 적용
 3. 대시보드 SQL 편집기에서 직접 고치지 마세요. 마이그레이션 이력과 어긋나 자동 배포가 깨집니다.
 
-## 6. Supabase 현재 스키마
+## 6. Supabase 접근
+
+### 대시보드 들어가기
+1. 메일로 온 Supabase 초대(조직 **Yappkathon-Team1**)를 수락한다. 초대받은 메일 주소로 로그인해야 보입니다.
+2. 프로젝트 대시보드: https://supabase.com/dashboard/project/pyvtmhntwdpqbudpybvy
+3. 권한은 **Developer**입니다. 데이터·Edge Functions 등 프로젝트 내용은 다룰 수 있고(삭제 포함, 조심!), 프로젝트 설정 변경·삭제는 안 됩니다. 멤버 추가·설정 변경은 재영(Owner)에게 요청하세요.
+
+| 보는 곳 | 메뉴 |
+|---|---|
+| 테이블 데이터 | Table Editor (`place_views`, `course_usage`) |
+| API 주소·공개용 키 | Project Settings → API Keys / Data API |
+| Edge Functions 로그 | Edge Functions → 함수 → Logs |
+| DB 로그·에러 | Logs |
+
+| 멤버 (GitHub) | 역할 |
+|---|---|
+| yim0327 (재영) | Owner |
+| baeks0414 | Developer |
+| NeoSelf1 | Developer |
+| sozerong | Developer |
+
+초대는 각자 알려준 개인 메일로 보냈습니다 (공개 레포라 주소는 적지 않음).
+
+초대 메일이 안 보이면 스팸함 확인, 그래도 없으면 재영에게 재발송 요청.
+
+### 팀에 공유하는 값 (팀 채널로, 레포에는 넣지 않음)
+| 값 | 어디에 | 공유 범위 |
+|---|---|---|
+| Project URL `https://pyvtmhntwdpqbudpybvy.supabase.co` | `.env` → `VITE_SUPABASE_URL` | 팀 전체 (공개돼도 됨) |
+| Publishable key (`sb_publishable_...`) | `.env` → `VITE_SUPABASE_PUBLISHABLE_KEY` | 팀 전체 (배포 JS에 들어가는 공개용 키. RLS가 보호) |
+| Project ref `pyvtmhntwdpqbudpybvy` | CLI `link` 할 때 | 팀 전체 |
+
+**공유·커밋 금지**: Secret key(`sb_secret_...`), `service_role` 키, DB 비밀번호, 개인 액세스 토큰. 필요한 서버 비밀값은 대시보드의 Edge Functions → Secrets에만 넣습니다.
+
+### CLI (선택, Edge Function·마이그레이션 작업할 때만)
+```bash
+npx supabase login
+npx supabase link --project-ref pyvtmhntwdpqbudpybvy
+npx supabase migration new <이름>      # supabase/migrations/ 에 새 파일 생성
+npx supabase functions new <이름>      # supabase/functions/<이름>/index.ts
+```
+- 원격 DB에 직접 `db push`·`functions deploy` 하지 마세요. PR을 `main`에 머지하면 GitHub Actions가 배포합니다 (5장).
+- 대시보드 SQL 편집기로 스키마를 바꾸지 마세요. 조회(SELECT)만.
+
+## 7. Supabase 현재 스키마
 
 | 객체 | 용도 | 프론트 함수 |
 |---|---|---|
@@ -114,7 +158,7 @@ npm run dev
 - RLS 켜져 있음. 익명은 insert와 RPC 호출만 가능하고, 테이블 직접 조회는 막혀 있음.
 - 추가 정보 글(질문 4)과 위치 좌표는 **저장하지 않음** (Q3-8, Q4-4).
 
-## 7. 코드 구조
+## 8. 코드 구조
 
 ```
 src/
@@ -149,7 +193,7 @@ docs/TASKS.md         병렬 작업 목록
 | `/paywall` | 결제 유도 | 5.5 |
 | `/profile` | 프로필·찜 | ON-6, FV-2 |
 
-## 8. 협업 규칙
+## 9. 협업 규칙
 
 - **브랜치**: `main`은 직접 push 금지(기반 세팅 제외). 기능마다 브랜치 → PR → 머지.
 - **소유 범위**: 각 워크트리는 자기 `src/features/<화면>/`만 수정. 공용(`src/lib`, `src/components/common`, `src/app`)이 바뀌어야 하면 PR 설명에 "공용 변경 요청"으로 적고 통합 담당이 반영. 자세한 표는 `AGENTS.md`.
@@ -157,7 +201,7 @@ docs/TASKS.md         병렬 작업 목록
 - **AI 에이전트**: `AGENTS.md` = `CLAUDE.md`. 보고는 한국어로.
 - **Orca**: 새 워크스페이스를 만들면 `npm install`이 자동으로 돌고 Agent·Dev 탭이 열림. 설치가 끝난 뒤 Dev 탭에서 `npm run dev`.
 
-## 9. 미정 / 확인 필요
+## 10. 미정 / 확인 필요
 
 - 질문 2 선택지 값, 질문 1 「적당히만」 유지 여부 (PRD 미결 24)
 - 결제 가격·상품 형태 (PRD 미결 2). 시연은 결제 버튼 → 시연용 열림

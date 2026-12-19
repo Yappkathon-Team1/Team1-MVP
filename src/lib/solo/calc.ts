@@ -200,11 +200,11 @@ export function candidates({ start, pos, day, slot, q1, want }, profile) {
   const maxLv = [4, 3, 2][q1];
   const origin = start || (pos && inSeoul(pos) ? pos : null);
   const slots = [slot, slot + 1, slot + 2].filter((s) => s <= 5);
-  const pocha = (p) => slots.slice(start ? 1 : 0).some((s) => barNight(want, s, profile)) && hasPocha(p);
+  const pocha = (p) => q1 === 0 && slots.slice(start ? 1 : 0).some((s) => barNight(want, s, profile)) && hasPocha(p); // 「상관없어요」일 때만
   const build = (radius, lvLimit) => places.filter((p) => p !== start && slots.some((s) => isOpen(p, s)) && rule.ok(p))
     .filter((p) => !origin || (km(origin, p) <= radius && (!start || sameBank(start, p))))
     .map((p) => ({ p, km: origin ? km(origin, p) : null, ...at(p, day, slot, k) }))
-    .filter((r) => (r.lv <= lvLimit || pocha(r.p)) && !(rule.drop && rule.drop(r) && !pocha(r.p)))
+    .filter((r) => r.lv <= lvLimit && !(rule.drop && rule.drop(r) && !pocha(r.p)))
     .map((r) => ({ ...r, key: rule.key(r, profile) + (worthVisit(r.p) ? 15 : 0) - (r.km === null ? 0 : 6 * r.km) + (want === '맛집 탐방' && shopData.places[r.p.n] ? 40 : 0) + (pocha(r.p) ? 40 : 0) }))
     .sort((a, b) => b.key - a.key).slice(0, 8);
   let c = build(2.5, maxLv), widened = null;
@@ -258,6 +258,14 @@ function pickShops(p, slot, want, used, profile) {
   if (!out.length && order[0] === '술') return pickShops(p, slot, '상관없어요', used, profile); // 술집이 없는 동네는 밥 · 카페로
   return out.length ? out : null;
 }
+// AI 에게 주는 후보 설명: 만남(급함)이 저녁에 걸리면 포차 · 술집이 몇 곳인지 알려 준다. 고르는 것은 AI 다
+export function candCat(p, want, slots, profile) {
+  if (!slots.some((s) => barNight(want, s, profile))) return p.cat;
+  const bars = (shopData.places[p.n] || []).filter(isBar), n = bars.filter(isPocha).length;
+  return [p.cat, n && `포차 ${n}곳`, bars.length - n && `술집 ${bars.length - n}곳`].filter(Boolean).join(' · ');
+}
+// 「상관없어요」로 고른 만남(급함)은 무엇을 찾는지 풀어서 알려 준다(서버가 20자까지만 읽는다)
+export const wantForAi = (want, q1, slots, profile) => (q1 === 0 && slots.some((s) => barNight(want, s, profile)) ? `${want}: 포차 · 술집 위주` : want);
 // AI 가 고른 칸에도 같은 규칙으로 가게를 붙인다
 export function shopsFor(stops, want, profile) {
   const used = new Set();
@@ -280,8 +288,8 @@ export function formulaCourse(ans, profile) {
   let n = cand.slots.length;
   if (note && /(두세|두어|한두|2~3|2-3|1~2|짧게|잠깐)\s*시간?/.test(note)) n = Math.min(n, 1);
   const used = new Set(), usedShop = new Set(), stops = [], reach = start ? 5 : 3.5;
-  // 만남(급함)으로 저녁까지 이어지면 포차 동네는 저녁 칸에 남겨 두고, 낮 칸은 거기까지 갈 수 있는 곳만 고른다
-  const pocha = barNight(want, slot + n - 1, profile) ? (cand.list.find((r) => hasPocha(r.p)) || {}).p : null;
+  // 만남(급함) · 「상관없어요」로 저녁까지 이어지면 포차 동네는 저녁 칸에 남겨 두고, 낮 칸은 거기까지 갈 수 있는 곳만 고른다
+  const pocha = q1 === 0 && barNight(want, slot + n - 1, profile) ? (cand.list.find((r) => hasPocha(r.p)) || {}).p : null;
   let prev = null;
   for (let i = 0; i < n; i++) {
     const s = cand.slots[i];

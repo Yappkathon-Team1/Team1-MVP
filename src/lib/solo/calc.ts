@@ -204,7 +204,7 @@ export function candidates({ start, pos, day, slot, q1, want }, profile) {
   const build = (radius, lvLimit) => places.filter((p) => p !== start && slots.some((s) => isOpen(p, s)) && rule.ok(p))
     .filter((p) => !origin || (km(origin, p) <= radius && (!start || sameBank(start, p))))
     .map((p) => ({ p, km: origin ? km(origin, p) : null, ...at(p, day, slot, k) }))
-    .filter((r) => (r.lv <= lvLimit || (q1 < 2 && pocha(r.p))) && !(rule.drop && rule.drop(r) && !pocha(r.p)))
+    .filter((r) => (r.lv <= lvLimit || pocha(r.p)) && !(rule.drop && rule.drop(r) && !pocha(r.p)))
     .map((r) => ({ ...r, key: rule.key(r, profile) + (worthVisit(r.p) ? 15 : 0) - (r.km === null ? 0 : 6 * r.km) + (want === '맛집 탐방' && shopData.places[r.p.n] ? 40 : 0) + (pocha(r.p) ? 40 : 0) }))
     .sort((a, b) => b.key - a.key).slice(0, 8);
   let c = build(2.5, maxLv), widened = null;
@@ -255,6 +255,7 @@ function pickShops(p, slot, want, used, profile) {
     const why = o === '카페' ? (h >= 20 ? `${h}시엔 따뜻한 것 한 잔으로 마무리` : h === 14 ? '14시엔 디저트부터' : `${h}시엔 커피 한 잔부터`) : best.solo ? `${h}시 한 끼, 혼밥 검색에도 나오는 곳` : `${h}시 한 끼는 평점 높은 곳으로`;
     out.push({ id: best.id, name: best.name, kind: best.kind, cat: best.cat, rating: best.rating, reviews: best.reviews, solo: best.solo, why });
   }
+  if (!out.length && order[0] === '술') return pickShops(p, slot, '상관없어요', used, profile); // 술집이 없는 동네는 밥 · 카페로
   return out.length ? out : null;
 }
 // AI 가 고른 칸에도 같은 규칙으로 가게를 붙인다
@@ -262,18 +263,36 @@ export function shopsFor(stops, want, profile) {
   const used = new Set();
   return stops.map((s) => pickShops(byName[s.name], s.slot, want, used, profile));
 }
+// 공유 문구: 인스타에 그대로 올릴 수 있게 「첫 줄 + 코스 + 해시태그」. AI 코스도 같은 틀을 쓴다
+const SHARE_HOOK = {
+  '만남(급함)': '너 내 자기할래? 💘',
+  '만남(여유)': '심심하면 이리와~ 👋',
+  '맛집 탐방': '웨이팅을 왜 해~ 혼자는 웨이팅이 없어! 🍜',
+  '액티비티': '커플 피하다 만 보 걸음 🏃',
+  '문화 생활': '커플 피해서 교양 쌓는 중 🎨',
+  '상관없어요': '약속 없는 게 아니라 대피 중 🎅',
+};
+export const shareText = (want, stops) => `${SHARE_HOOK[want] || SHARE_HOOK['상관없어요']}\n📍 ${stops.map((x) => `${x.h}시 ${x.short}`).join(' → ')}\n#솔로대피소`;
 export function formulaCourse(ans, profile) {
   const { start, day, slot, q1, want, note } = ans;
   const cand = candidates(ans, profile);
   const k = cand.k;
   let n = cand.slots.length;
   if (note && /(두세|두어|한두|2~3|2-3|1~2|짧게|잠깐)\s*시간?/.test(note)) n = Math.min(n, 1);
-  const used = new Set(), usedShop = new Set(), stops = [];
+  const used = new Set(), usedShop = new Set(), stops = [], reach = start ? 5 : 3.5;
+  // 만남(급함)으로 저녁까지 이어지면 포차 동네는 저녁 칸에 남겨 두고, 낮 칸은 거기까지 갈 수 있는 곳만 고른다
+  const pocha = barNight(want, slot + n - 1, profile) ? (cand.list.find((r) => hasPocha(r.p)) || {}).p : null;
   let prev = null;
   for (let i = 0; i < n; i++) {
     const s = cand.slots[i];
     let p = i === 0 && start ? start : null;
-    if (!p) { const c = cand.list.find((r) => !used.has(r.p.n) && isOpen(r.p, s) && !(SLOTS[s] < 17 && barNight(want, slot + n - 1, profile) && hasPocha(r.p)) && (!prev || (km(prev, r.p) <= (start ? 5 : 3.5) && sameBank(prev, r.p)))); if (!c) break; p = c.p; }
+    if (!p) {
+      const day = pocha && SLOTS[s] < 17;
+      const c = cand.list.find((r) => !used.has(r.p.n) && isOpen(r.p, s) && !(day && (hasPocha(r.p) || km(r.p, pocha) > reach || !sameBank(r.p, pocha))) && (!prev || (km(prev, r.p) <= reach && sameBank(prev, r.p))));
+      if (!c && day) continue; // 낮에 갈 곳이 없으면 저녁 칸으로
+      if (!c) break;
+      p = c.p;
+    }
     used.add(p.n);
     const shops = pickShops(p, s, want, usedShop, profile);
     stops.push({ slot: s, h: SLOTS[s], name: p.n, short: p.s, todo: todo(p, s, want, shops), km: prev ? +km(prev, p).toFixed(1) : null, shops, ...at(p, day, s, k) });
@@ -292,7 +311,7 @@ export function formulaCourse(ans, profile) {
     : `${f.h}시 ${sayLv(f.lvName, f.src)}. 커플 밀도 ${f.d}점이라 오늘은 다른 곳을 권해요.`;
   const tail = stops.length > 1 ? ` ${stops[1].h}시엔 ${stops.length > 2 ? `${stops[1].short}, ${stops[2].h}시엔 ${josa(stops[2].short, '으로/로')}` : josa(stops[1].short, '으로/로')} 옮겨요.` : '';
   const summary = (!match && v.stage >= 3 ? `${josa(f.short, '은/는')} 「${v.label}」 단계예요. 짧게 보고` : `${f.h}시 ${f.short}에서 ${josa(f.todo, '으로/로')} 시작하고`) + (tail ? tail.replace(/^ /, ' ') : ' 일찍 들어가요.');
-  const share = `${dayShort(day)} ${f.h}시, 나는 ${stops.map((x) => x.short).join(' → ')}. 솔로 대피 완료.`;
+  const share = shareText(want, stops);
   return { ai: false, id: Date.now().toString(36), day, slot, q1, want, startFixed: !!start, stops, verdict: { ...v, match }, reason, summary, share,
     alts: alts.map((a) => ({ name: a.p.n, short: a.p.s, km: +a.km.toFixed(1), lv: a.lv, lvName: a.lvName, srcLabel: a.srcLabel, d: a.d, solo: a.solo })),
     widened: cand.widened, candidates: cand.list.map((r) => r.p.n) };

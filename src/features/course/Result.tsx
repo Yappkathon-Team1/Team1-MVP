@@ -176,8 +176,8 @@ export default function Result({ id }) {
       </>) : (<div className="flex items-center gap-3"><Santa n={5} size={72} className="shrink-0" /><p className="flex-1 text-sm leading-snug">근처에 더 나은 곳이 없어요.{v.better ? ` 대신 ${v.better.h}시로 시간을 옮겨 보세요.` : ' 덜 붐비는 시간을 참고해 주세요.'}</p></div>)}
     </Block>),
 
-    share: (<Block key="share" id="b-share" title="공유용 한 줄" tag={course.ai ? <Mark>AI 문장</Mark> : <Mark>문구 틀</Mark>}>
-      <div className="flex items-center gap-3"><Santa n={22} size={72} className="shrink-0" /><Bubble tail="l" className="flex-1 text-[15px]">{course.share}</Bubble></div>
+    share: (<Block key="share" id="b-share" title="공유용 문구" tag={<Mark>문구 틀</Mark>}>
+      <div className="flex items-center gap-3"><Santa n={22} size={72} className="shrink-0" /><Bubble tail="l" className="flex-1 text-[15px] whitespace-pre-line">{course.share}</Bubble></div>
       <Btn kind="ink" small className="w-full" onClick={copy}><Icon name="copy" size={18} />복사하기</Btn>
     </Block>),
 

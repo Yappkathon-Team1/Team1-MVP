@@ -36,7 +36,7 @@ jobs:
       - name: Deploy Edge Functions
         run: |
           if [ -d supabase/functions ] && [ -n "$(ls -A supabase/functions 2>/dev/null)" ]; then
-            supabase functions deploy --project-ref "$PROJECT_REF" --use-api
+            supabase functions deploy --project-ref "$PROJECT_REF" --use-api --yes
           else
             echo "No Edge Functions to deploy"
           fi

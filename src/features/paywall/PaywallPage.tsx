@@ -1,5 +1,8 @@
-import { Placeholder } from '@/components/common/Placeholder'
+import { useLocation } from 'react-router'
+import Paywall from './Paywall'
 
+/** 5.5 결제 유도 */
 export default function PaywallPage() {
-  return <Placeholder title="결제 유도" prd="5.5 PAY-*" links={[{ to: "/course/result", label: "시연용 결제" }, ]} />
+  const st = (useLocation().state ?? {}) as { place?: string | null; from?: string }
+  return <Paywall place={st.place ?? null} from={st.from} />
 }

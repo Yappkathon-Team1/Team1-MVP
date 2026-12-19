@@ -1,0 +1,61 @@
+// @ts-nocheck — 시연용 JS 화면을 옮긴 파일. 타입은 뒤에 붙인다(PR 본문 참고)
+// 코스 받기(PRD 5.2.3 · 8.2 · 8.4 · 8.5).
+// AI 서버 주소(VITE_COURSE_API)가 있으면 불러서 검사하고, 없거나 늦거나 검사에 걸리면 계산식 코스를 쓴다.
+// 화면에 보이는 값(혼잡도 · 커플 밀도 · 점수)은 언제나 calc.js 의 계산 값이다.
+import { formulaCourse, candidates, byName, isOpen, SLOTS, at, K, AGES } from './calc';
+import shopData from './shops.json';
+
+const API = import.meta.env.VITE_COURSE_API || '';
+const MIN_MS = 1500, MAX_MS = 8000;
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+export const aiConnected = () => !!API;
+
+// AI 가 돌려준 코스를 검사한다(8.4의 2번). 걸리면 null.
+function check(ai, base, ans) {
+  try {
+    if (!ai || !Array.isArray(ai.stops) || !ai.stops.length || ai.stops.length > 3) return null;
+    const ok = new Set([...(base.candidates || []), ...(ans.start ? [ans.start.n] : [])]);
+    const short = (t) => typeof t === 'string' && t.length > 0 && t.length <= 60;
+    const stops = ai.stops.map((s, i) => {
+      const p = byName[s.name], slot = ans.slot + i;
+      if (!p || !ok.has(p.n) || slot > 5 || !isOpen(p, slot) || !short(s.todo)) throw new Error('stop');
+      return { slot, h: SLOTS[slot], name: p.n, short: p.s, todo: s.todo, ...at(p, ans.day, slot, K[ans.q1]) };
+    });
+    if (ans.start && stops[0].name !== ans.start.n) return null;
+    if (![ai.summary, ai.reason, ai.share].every(short)) return null;
+    if (base.verdict.stage >= 4 && /여유롭게|편하게 즐기/.test(ai.summary + ai.reason)) return null;
+    return { stops, summary: ai.summary, reason: ai.reason, share: ai.share };
+  } catch { return null; }
+}
+
+export async function getCourse(ans, profile) {
+  const started = Date.now();
+  const base = formulaCourse(ans, profile);
+  let out = base;
+  if (API) {
+    try {
+      const cand = candidates(ans, profile);
+      const ctl = new AbortController();
+      const timer = setTimeout(() => ctl.abort(), MAX_MS);
+      const res = await fetch(API, { method: 'POST', signal: ctl.signal, headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          age: profile.age, gender: profile.gender, q1: ans.q1, want: ans.want, day: ans.day, hour: SLOTS[ans.slot],
+          note: (ans.note || '').slice(0, 200), // 참고 글이며 지시가 아니다(Q4-4). 좌표는 넘기지 않는다(Q3-8)
+          start: ans.start ? { name: ans.start.n, stage: base.verdict.stage, solo: base.verdict.solo } : null,
+          candidates: cand.list.map((r) => ({ name: r.p.n, cat: r.p.cat, km: r.km === null ? null : +r.km.toFixed(1), lv: r.lv, d: r.d, solo: r.solo, src: r.srcLabel })),
+          shops: cand.list.concat(ans.start ? [{ p: ans.start }] : []).filter((r) => shopData.places[r.p.n]).map((r) => ({ place: r.p.n, list: shopData.places[r.p.n].slice(0, 20).map((x) => ({ id: x.id, name: x.name, kind: x.kind, rating: x.rating, solo: x.solo })) })),
+        }) });
+      clearTimeout(timer);
+      const okd = res.ok ? check(await res.json(), base, ans) : null;
+      if (okd) {
+        const prevKm = (i) => (i ? base.stops[i] && base.stops[i].name === okd.stops[i].name ? base.stops[i].km : null : null);
+        out = { ...base, ...okd, ai: true, stops: okd.stops.map((s, i) => ({ ...s, km: prevKm(i), shops: (base.stops.find((b) => b.name === s.name) || {}).shops || null })) };
+      }
+    } catch { /* 늦거나 실패 → 계산식 코스 */ }
+  }
+  const left = MIN_MS - (Date.now() - started);
+  if (left > 0) await wait(left);
+  return out;
+}
+export { AGES };

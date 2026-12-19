@@ -31,12 +31,12 @@ jobs:
         run: supabase link --project-ref "$PROJECT_REF"
 
       - name: Push migrations
-        run: supabase db push --linked --include-all
+        run: supabase db push --linked --include-all --yes
 
       - name: Deploy Edge Functions
         run: |
           if [ -d supabase/functions ] && [ -n "$(ls -A supabase/functions 2>/dev/null)" ]; then
-            supabase functions deploy --project-ref "$PROJECT_REF"
+            supabase functions deploy --project-ref "$PROJECT_REF" --use-api
           else
             echo "No Edge Functions to deploy"
           fi

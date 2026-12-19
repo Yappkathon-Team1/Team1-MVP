@@ -5,4 +5,3 @@ setupAgentStartupPolicy: wait-for-setup
 defaultTabs:
   - title: Agent
   - title: Dev
-    command: npm run dev -- --port 0

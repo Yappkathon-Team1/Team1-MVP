@@ -58,6 +58,7 @@
 ```bash
 git clone https://github.com/Yappkathon-Team1/Team1-MVP.git
 cd Team1-MVP
+cp .env.example .env   # 값은 팀 채널에서 받아 채우기
 npm install
 npm run dev
 ```
@@ -67,16 +68,20 @@ npm run dev
 - 서버가 느리거나 엔드포인트가 아직 없으면 `.env`에서 `VITE_USE_MOCK=true` → `src/mocks/*.json`(실제 응답 스냅샷) 사용
 - Render 무료 인스턴스라 한동안 요청이 없으면 첫 응답이 느릴 수 있음
 
-### 환경 변수 (`.env`, 커밋되어 있음)
+### 환경 변수 (`.env`, Git 추적 안 함)
 
-| 키 | 값 | 비고 |
-|---|---|---|
-| `VITE_API_BASE_URL` | `https://solo-christmas-ns58.onrender.com` | 계산·AI 서버 |
-| `VITE_SUPABASE_URL` | `https://pyvtmhntwdpqbudpybvy.supabase.co` | |
-| `VITE_SUPABASE_PUBLISHABLE_KEY` | `.env` 참고 | 공개용 publishable 키. RLS로 보호됨 |
-| `VITE_USE_MOCK` | `false` | `true`면 mock 사용 |
+`.env`는 커밋하지 않습니다. `.env.example`을 복사하고 값은 팀 채널에서 공유받으세요.
 
-> `.env`에는 **공개해도 되는 값만** 둡니다. OpenAI 키, Supabase secret 키, DB 비밀번호는 절대 넣지 마세요.
+| 키 | 용도 |
+|---|---|
+| `VITE_API_BASE_URL` | 계산·AI 서버 주소 |
+| `VITE_SUPABASE_URL` | Supabase 프로젝트 주소 |
+| `VITE_SUPABASE_PUBLISHABLE_KEY` | Supabase 공개용 키 |
+| `VITE_USE_MOCK` | `true`면 mock 사용 |
+
+- 배포본은 Vercel 프로젝트의 Environment Variables(Production/Preview/Development)에 같은 키가 등록되어 있습니다.
+- Orca 새 워크트리에는 `.worktreeinclude` 설정으로 메인 체크아웃의 `.env`가 자동 복사됩니다.
+- OpenAI 키, Supabase secret 키, DB 비밀번호는 `.env`에도 넣지 마세요. 서버·Supabase secrets에만 둡니다.
 
 ## 5. 배포 플로우
 

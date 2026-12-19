@@ -4,6 +4,7 @@
 import raw from './data.json';
 import photos from './photos.json';
 import shopData from './shops.json';
+import { liveLevel } from './live';
 import { createEngine, SLOTS, LV, SPOT, VIBE, VIBE_NIGHT, VIBE_LATE_OFF, DAYTIME, shortName, dayInfo, km, josa, ieyo } from './engine';
 // 혼잡도 단계를 말로: 실측은 「여유예요」, 예측 · 추정은 단정하지 않고 「여유로 보여요」(8.4)
 export const sayLv = (name, src) => (src === 'obs' ? ieyo(name) : josa(name, '으로/로') + ' 보여요');
@@ -17,7 +18,8 @@ const eng = createEngine(places);
 export const byName = Object.fromEntries(places.map((p) => [p.n, p]));
 
 // ---- 날짜
-export const SNAPSHOT = '12-19 10:50'; // 실측 기준 시각
+export const SNAPSHOT = '12-19 10:50'; // 실측 기준 시각(성비 · 연령 · 결제 등 data.json 값). 혼잡도의 서버 실측 시각은 live.ts 의 LIVE_AT
+export { LIVE_AT } from './live';
 export const DAYS = ['today', '20261220', '20261221', '20261222', '20261223', '20261224', '20261225', '20261226', '20261227', '20261228', '20261229', '20261230', '20261231', '20270101'];
 export const DATE_CHIPS = [
   { k: 'today', t: '오늘' }, { k: '20261220', t: '이번 주말' }, { k: '20261224', t: '이브', ev: true }, { k: '20261225', t: '성탄절', ev: true },
@@ -41,7 +43,8 @@ export function isOpen(p, slot) {
   return !(h >= 17 && DAYTIME.has(p.n)) && !(h >= 23 && (p.cat === '공원' || p.cat === '고궁·문화유산' || VIBE_LATE_OFF.has(p.n))) && !(h >= 20 && p.n.includes('시장'));
 }
 export function at(p, day, slot, k = 0.6) {
-  const l = eng.level(p, { day, slot });
+  // 혼잡도 단계는 DATA-MVP(/map) 값을 먼저 쓰고, 없으면 앱에 넣어 둔 값으로 계산한다(lib/solo/live.ts)
+  const l = liveLevel(p.n, day, slot) ?? eng.level(p, { day, slot });
   const d = eng.density(p, l.v);
   // 솔로 쾌적 = 100 - (w × 커플 밀도 + (1 - w) × 혼잡 점수)
   const solo = Math.max(0, Math.round(100 - (k * d + (1 - k) * CG[l.v])));
